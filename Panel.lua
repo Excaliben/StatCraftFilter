@@ -7,6 +7,7 @@ local results, rows = {}, {}
 local retries = 0
 local f, scroll, content, hint, status, pendingText
 local checks = {}          -- [cle de stat] = case a cocher
+local modeAny, modeAll, modeAnyEx, modeAllEx   -- choix "au moins une stat" / "toutes les stats"
 
 local function UpdateList()
   content:SetHeight(math.max(#results * ROW_H, 1))
@@ -81,8 +82,29 @@ local function Refresh()
   end
 end
 
+-- Mode de filtre : boutons radio + exemple construit avec les stats cochees,
+-- pour comprendre avant de cliquer ("Force ou Endurance : une seule suffit")
+local function UpdateMode()
+  if not modeAny then return end
+  local all = ns.MatchAll()
+  modeAny:SetChecked(not all)
+  modeAll:SetChecked(all)
+  local names = {}
+  for _, k in ipairs(ns.STATS) do
+    if ns.selected[k] then names[#names + 1] = _G[k] or k end
+  end
+  local example = #names < 2
+  if example then names = { _G.ITEM_MOD_STRENGTH_SHORT or "Strength", _G.ITEM_MOD_STAMINA_SHORT or "Stamina" } end
+  local anyText = table.concat(names, L.SEP_ANY)
+  local allText = table.concat(names, L.SEP_ALL)
+  if example then anyText = L.MODE_EXAMPLE:format(anyText); allText = L.MODE_EXAMPLE:format(allText) end
+  modeAnyEx:SetText(L.MODE_ANY_EX:format(anyText))
+  modeAllEx:SetText(L.MODE_ALL_EX:format(allText))
+end
+
 -- Ligne d'etat : filtre applique + avertissement si les cases ne correspondent plus
 local function UpdateStatus()
+  UpdateMode()
   if not status then return end
   if ns.AnyActive() then
     status:SetText(L.STATUS_ACTIVE:format(ns.ActiveNames()))
@@ -136,7 +158,7 @@ end
 
 local function Build()
   f = CreateFrame("Frame", "StatCraftFilterFrame", UIParent, "BasicFrameTemplateWithInset")
-  f:SetSize(260, 460)
+  f:SetSize(260, 540)
   f:SetFrameStrata("HIGH")
   f:SetMovable(true); f:EnableMouse(true)
   f:RegisterForDrag("LeftButton")
@@ -165,9 +187,33 @@ local function Build()
     checks[k] = cb
   end
 
+  -- Mode de filtre : s'applique tout de suite (pas besoin de Valider), memorise dans StatCraftFilterDB
+  local modeTitle = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  modeTitle:SetPoint("TOPLEFT", 14, -112)
+  modeTitle:SetText(L.MODE_TITLE)
+  local function NewRadio(yOff, label, value)
+    local rb = CreateFrame("CheckButton", nil, f, "UIRadioButtonTemplate")
+    rb:SetPoint("TOPLEFT", 16, yOff)
+    rb:SetHitRectInsets(0, -210, -2, -14)   -- le texte et l'exemple sont cliquables aussi
+    local fs = rb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    fs:SetPoint("LEFT", rb, "RIGHT", 4, 0)
+    fs:SetText(label)
+    local ex = rb:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    ex:SetPoint("TOPLEFT", fs, "BOTTOMLEFT", 0, -2)
+    ex:SetWidth(210); ex:SetJustifyH("LEFT"); ex:SetWordWrap(false)
+    rb:SetScript("OnClick", function()
+      ns.SetOpt("matchMode", value)    -- Options.lua -> ns.OnOptionsChanged : liste et panneau mis a jour
+      local ok, err = pcall(UpdateMode)
+      if not ok then ns.RecordError(err) end
+    end)
+    return rb, ex
+  end
+  modeAny, modeAnyEx = NewRadio(-128, L.MODE_ANY, "any")
+  modeAll, modeAllEx = NewRadio(-160, L.MODE_ALL, "all")
+
   local apply = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   apply:SetSize(110, 22)
-  apply:SetPoint("TOPLEFT", 12, -112)
+  apply:SetPoint("TOPLEFT", 12, -194)
   apply:SetText(L.BTN_APPLY)
   apply:SetScript("OnClick", OnApply)
 
@@ -178,22 +224,22 @@ local function Build()
   reset:SetScript("OnClick", OnReset)
 
   status = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  status:SetPoint("TOPLEFT", 14, -142)
+  status:SetPoint("TOPLEFT", 14, -224)
   status:SetPoint("RIGHT", -14, 0)
   status:SetJustifyH("LEFT")
   status:SetWordWrap(false)
 
   pendingText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  pendingText:SetPoint("TOPLEFT", 14, -158)
+  pendingText:SetPoint("TOPLEFT", 14, -240)
   pendingText:SetTextColor(1, 0.6, 0.2)
   pendingText:SetText(L.STATUS_PENDING)
   pendingText:Hide()
 
   hint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  hint:SetPoint("TOPLEFT", 14, -174)
+  hint:SetPoint("TOPLEFT", 14, -256)
 
   scroll = CreateFrame("ScrollFrame", "StatCraftFilterScroll", f, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", 10, -190)
+  scroll:SetPoint("TOPLEFT", 10, -272)
   scroll:SetPoint("BOTTOMRIGHT", -30, 10)
   content = CreateFrame("Frame", nil, scroll)
   content:SetSize(210, 1)

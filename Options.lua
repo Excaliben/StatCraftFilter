@@ -98,17 +98,33 @@ function ns.LoadFilterFor(key)
   end
 end
 
--- Metiers du personnage (GetProfessions) + ceux deja ouverts ; sans recolte/peche/secourisme/archeologie.
--- Renvoie { {id =, name =}, ... } trie par nom.
+-- Metiers de fabrication de WoW Forever (les 6 de fabrication d'origine + Cuisine), par ligne de competence.
+-- Joaillerie / Calligraphie : non confirmes dans Forever, ils n'apparaissent que si le personnage les a
+-- appris ou ouverts (via GetProfessions / knownProfessions).
+local CRAFT_PROFESSIONS = { 171, 164, 333, 202, 165, 197, 185 }
+-- Alchimie, Forge, Enchantement, Ingenierie, Travail du cuir, Couture, Cuisine
+
+-- Nom localise d'un metier : API du client, sinon notre table de locales
+local function ProfessionName(id)
+  local name = C_TradeSkillUI.GetTradeSkillDisplayName and C_TradeSkillUI.GetTradeSkillDisplayName(id)
+  if type(name) == "string" and name ~= "" then return name end
+  return L["PROF_" .. id]
+end
+
+-- Tous les metiers utiles : liste fixe ci-dessus + metiers du personnage + ceux deja ouverts ;
+-- sans recolte/peche/secourisme/archeologie. Renvoie { {id =, name =, learned =}, ... } trie par nom.
 function ns.CharacterProfessions()
-  local byID = {}
+  local byID, learned = {}, {}
   if GetProfessions and GetProfessionInfo then
     local function add(...)
       for i = 1, select("#", ...) do
         local index = select(i, ...)
         if index then
           local name, _, _, _, _, _, skillLine = GetProfessionInfo(index)
-          if skillLine and name and not ns.IsExcludedSkillLine(skillLine) then byID[skillLine] = name end
+          if skillLine and name and not ns.IsExcludedSkillLine(skillLine) then
+            byID[skillLine] = name
+            learned[skillLine] = true
+          end
         end
       end
     end
@@ -117,8 +133,11 @@ function ns.CharacterProfessions()
   for id, name in pairs(ns.db and ns.db.knownProfessions or {}) do
     if not byID[id] then byID[id] = name end
   end
+  for _, id in ipairs(CRAFT_PROFESSIONS) do
+    if not byID[id] then byID[id] = ProfessionName(id) end
+  end
   local list = {}
-  for id, name in pairs(byID) do list[#list + 1] = { id = id, name = name } end
+  for id, name in pairs(byID) do list[#list + 1] = { id = id, name = name, learned = learned[id] } end
   table.sort(list, function(a, b) return a.name < b.name end)
   return list
 end
@@ -149,8 +168,6 @@ end
 local function RefreshPanel()
   widgets.autoShow:SetChecked(ns.Opt("autoShow") and true or false)
   widgets.showButton:SetChecked(ns.Opt("showButton") and true or false)
-  widgets.modeAny:SetChecked(ns.Opt("matchMode") ~= "all")
-  widgets.modeAll:SetChecked(ns.Opt("matchMode") == "all")
   widgets.remember:SetChecked(ns.Opt("rememberFilters") and true or false)
 
   local list = ns.CharacterProfessions()
@@ -167,7 +184,7 @@ local function RefreshPanel()
       profChecks[i] = cb
     end
     cb.profID = p.id
-    cb.label:SetText(p.name)
+    cb.label:SetText(p.learned and (p.name .. L.OPT_PROF_LEARNED) or p.name)
     cb:SetChecked(ns.IsProfessionEnabled(p.id))
     cb:Show()
   end
@@ -191,20 +208,10 @@ local function BuildPanel()
   slashHint:SetPoint("TOPLEFT", showButton, "BOTTOMLEFT", 4, -2)
   slashHint:SetText(L.OPT_HINT_SLASH)
 
-  local h2 = NewHeader(panel, L.OPT_SECTION_MODE, slashHint, -16)
-  local modeAny = NewCheck(panel, L.OPT_MODE_ANY)
-  modeAny:SetPoint("TOPLEFT", h2, "BOTTOMLEFT", -2, -4)
-  local modeAll = NewCheck(panel, L.OPT_MODE_ALL)
-  modeAll:SetPoint("TOPLEFT", modeAny, "BOTTOMLEFT", 0, -2)
-  -- deux cases qui se comportent comme des boutons radio
-  modeAny:SetScript("OnClick", function()
-    modeAny:SetChecked(true); modeAll:SetChecked(false); ns.SetOpt("matchMode", "any")
-  end)
-  modeAll:SetScript("OnClick", function()
-    modeAll:SetChecked(true); modeAny:SetChecked(false); ns.SetOpt("matchMode", "all")
-  end)
+  -- le mode de filtre (au moins une stat / toutes) est dans le panneau de filtrage, pas ici
+  local h2 = NewHeader(panel, L.OPT_SECTION_FILTER, slashHint, -16)
   local remember = NewCheck(panel, L.OPT_REMEMBER)
-  remember:SetPoint("TOPLEFT", modeAll, "BOTTOMLEFT", 0, -10)
+  remember:SetPoint("TOPLEFT", h2, "BOTTOMLEFT", -2, -4)
   remember:SetScript("OnClick", function(self) ns.SetOpt("rememberFilters", self:GetChecked() and true or false) end)
 
   local h3 = NewHeader(panel, L.OPT_SECTION_PROF, remember, -16)
@@ -217,7 +224,7 @@ local function BuildPanel()
   profNone:Hide()
 
   widgets.autoShow, widgets.showButton = autoShow, showButton
-  widgets.modeAny, widgets.modeAll, widgets.remember = modeAny, modeAll, remember
+  widgets.remember = remember
   widgets.profHint, widgets.profNone = profHint, profNone
 end
 
