@@ -1,0 +1,86 @@
+-- Stat Craft Filter : /scf debug (releve de la fenetre de metiers, zone copiable Ctrl+A, Ctrl+C)
+-- et commandes slash.
+local ADDON, ns = ...
+local L = ns.L
+
+local dbg
+local function ShowText(text)
+  if not dbg then
+    dbg = CreateFrame("Frame", "StatCraftFilterDebug", UIParent, "BasicFrameTemplateWithInset")
+    dbg:SetSize(560, 420); dbg:SetPoint("CENTER"); dbg:SetFrameStrata("DIALOG")
+    dbg:SetMovable(true); dbg:EnableMouse(true)
+    dbg:RegisterForDrag("LeftButton")
+    dbg:SetScript("OnDragStart", dbg.StartMoving)
+    dbg:SetScript("OnDragStop", dbg.StopMovingOrSizing)
+    dbg.TitleText:SetText(L.DEBUG_TITLE)
+    local sf = CreateFrame("ScrollFrame", "StatCraftFilterDebugScroll", dbg, "InputScrollFrameTemplate")
+    sf:SetPoint("TOPLEFT", 12, -32); sf:SetPoint("BOTTOMRIGHT", -12, 12)
+    sf.EditBox:SetFontObject("ChatFontNormal")
+    sf.EditBox:SetWidth(520)
+    sf.EditBox:SetMaxLetters(0)
+    sf.CharCount:Hide()
+    dbg.edit = sf.EditBox
+    tinsert(UISpecialFrames, "StatCraftFilterDebug")
+  end
+  dbg:Show()
+  dbg.edit:SetText(text)
+  dbg.edit:SetFocus()
+  dbg.edit:HighlightText()
+end
+
+local function Keys(t, label, out)
+  out[#out + 1] = "== " .. label .. " =="
+  if type(t) ~= "table" then out[#out + 1] = tostring(t); return end
+  local list = {}
+  for k, v in pairs(t) do list[#list + 1] = tostring(k) .. " : " .. type(v) end
+  table.sort(list)
+  for _, l in ipairs(list) do out[#out + 1] = l end
+end
+
+local function Debug()
+  local out = {}
+  out[#out + 1] = "Interface: " .. tostring(select(4, GetBuildInfo()))
+  out[#out + 1] = "Version: " .. tostring(C_AddOns and C_AddOns.GetAddOnMetadata
+    and C_AddOns.GetAddOnMetadata(ADDON, "Version"))
+  out[#out + 1] = "ProfessionsFrame: " .. tostring(ProfessionsFrame)
+  out[#out + 1] = "TradeSkillFrame: " .. tostring(TradeSkillFrame)
+  out[#out + 1] = "GetFilteredRecipeIDs: " .. tostring(C_TradeSkillUI and C_TradeSkillUI.GetFilteredRecipeIDs)
+  out[#out + 1] = "OpenRecipe: " .. tostring(C_TradeSkillUI and C_TradeSkillUI.OpenRecipe)
+  local pf = ProfessionsFrame
+  Keys(pf, "ProfessionsFrame", out)
+  local cp = pf and pf.CraftingPage
+  Keys(cp, "CraftingPage", out)
+  local rl = cp and cp.RecipeList
+  Keys(rl, "RecipeList", out)
+  Keys(rl and rl.ScrollBox, "RecipeList.ScrollBox", out)
+  if rl and rl.ScrollBox and rl.ScrollBox.GetDataProvider then
+    local prov = rl.ScrollBox:GetDataProvider()
+    out[#out + 1] = "DataProvider: " .. tostring(prov)
+    Keys(prov, "DataProvider keys", out)
+    local ok, err = pcall(function()
+      local n = 0
+      for _, node in prov:EnumerateEntireRange() do
+        n = n + 1
+        if n > 6 then break end
+        local d = node:GetData()
+        Keys(d, "node " .. n .. " data", out)
+        if type(d) == "table" and type(d.recipeInfo) == "table" then
+          Keys(d.recipeInfo, "node " .. n .. " recipeInfo", out)
+        end
+      end
+    end)
+    if not ok then out[#out + 1] = "nodes: erreur " .. tostring(err) end
+  end
+  local s = ns.debugStats
+  out[#out + 1] = "nativeFilter=" .. tostring(ns.nativeFilter) .. " hooked=" .. tostring(ns.IsNativeHooked())
+    .. " hookCalls=" .. s.hookCalls .. " removed=" .. s.removed
+  out[#out + 1] = "lastError=" .. s.lastError
+  ShowText(table.concat(out, "\n"))
+end
+
+SLASH_STATCRAFTFILTER1 = "/scf"
+SLASH_STATCRAFTFILTER2 = "/statcraft"
+SlashCmdList.STATCRAFTFILTER = function(msg)
+  if msg and msg:lower():find("debug") then Debug(); return end
+  ns.TogglePanel()
+end

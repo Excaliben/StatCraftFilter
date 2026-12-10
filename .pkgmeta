@@ -1,0 +1,8 @@
+package-as: StatCraftFilter
+
+ignore:
+  - _dev
+  - CLAUDE.md
+  - .git
+  - .gitignore
+  - .pkgmeta
