@@ -1,0 +1,7 @@
+# Fichiers systeme / editeur
+.DS_Store
+Thumbs.db
+*.bak
+*.tmp
+.vscode/
+.idea/
