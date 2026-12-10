@@ -2,18 +2,26 @@
 local ADDON, ns = ...
 
 local enUS = {
-  HINT_PICK_STAT   = "Check a stat to list recipes.",
+  HINT_PICK_STAT   = "Check stats, then click Apply.",
   RECIPES_COUNT    = "%d recipe(s)",
   LOADING          = " (loading...)",
-  FILTER_NATIVE    = "Filter the crafting window list",
+  BTN_APPLY        = "Apply",
+  BTN_RESET        = "Reset",
+  STATUS_ACTIVE    = "Active filter: %s",
+  STATUS_NONE      = "No filter",
+  STATUS_PENDING   = "Changes not applied",
   DEBUG_TITLE      = "Stat Craft Filter - Ctrl+A then Ctrl+C",
 }
 
 local frFR = {
-  HINT_PICK_STAT   = "Coche une stat pour lister les recettes.",
+  HINT_PICK_STAT   = "Coche des stats puis clique sur Valider.",
   RECIPES_COUNT    = "%d recette(s)",
   LOADING          = " (chargement...)",
-  FILTER_NATIVE    = "Filtrer la liste de la fenêtre de craft",
+  BTN_APPLY        = "Valider",
+  BTN_RESET        = "Réinitialiser",
+  STATUS_ACTIVE    = "Filtre actif : %s",
+  STATUS_NONE      = "Aucun filtre",
+  STATUS_PENDING   = "Modifications non validées",
   DEBUG_TITLE      = "Stat Craft Filter - Ctrl+A puis Ctrl+C",
 }
 

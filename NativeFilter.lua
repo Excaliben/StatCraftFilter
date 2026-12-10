@@ -41,7 +41,7 @@ local function HasRecipe(node)
 end
 
 local function Prune(provider)
-  if not ns.nativeFilter or not ns.AnySelected() then return end
+  if not ns.AnyActive() then return end
   if not provider or not provider.EnumerateEntireRange then return end
   local toRemove, missing = {}, false
   for _, node in provider:EnumerateEntireRange() do
@@ -91,7 +91,8 @@ function ns.IsNativeHooked()
   return hooked and true or false
 end
 
--- Appele quand on coche/decoche : filtre tout de suite, puis demande une reconstruction propre
+-- Appele par Valider / Reinitialiser : filtre tout de suite, puis demande une reconstruction propre
+-- (sans filtre actif, Prune ne retire rien et la reconstruction remet la liste complete)
 function ns.ApplyNative()
   nativeRetries = 0
   ns.HookNative()

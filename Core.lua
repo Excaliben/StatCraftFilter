@@ -6,8 +6,8 @@ ns.STATS = {
   "ITEM_MOD_INTELLECT_SHORT", "ITEM_MOD_SPIRIT_SHORT",
 }
 
-ns.selected = {}          -- [cle de stat] = true si cochee
-ns.nativeFilter = true    -- filtrer aussi la liste de Blizzard
+ns.selected = {}          -- [cle de stat] = true si cochee (pas encore forcement appliquee)
+ns.active = {}            -- [cle de stat] = true si appliquee par "Valider" : c'est le filtre reel
 -- compteurs pour /scf debug
 ns.debugStats = { hookCalls = 0, removed = 0, lastError = "aucune" }
 
@@ -36,6 +36,42 @@ function ns.AnySelected()
   return false
 end
 
+function ns.AnyActive()
+  for _, k in ipairs(ns.STATS) do if ns.active[k] then return true end end
+  return false
+end
+
+-- noms localises des stats du filtre applique, separes par des virgules ("" si aucun)
+function ns.ActiveNames()
+  local t = {}
+  for _, k in ipairs(ns.STATS) do
+    if ns.active[k] then t[#t + 1] = _G[k] or k end
+  end
+  return table.concat(t, ", ")
+end
+
+-- vrai si les cases cochees different du filtre applique
+function ns.IsPending()
+  for _, k in ipairs(ns.STATS) do
+    if (ns.selected[k] and true or false) ~= (ns.active[k] and true or false) then return true end
+  end
+  return false
+end
+
+-- "Valider" : le filtre applique devient la selection cochee
+function ns.ApplySelection()
+  wipe(ns.active)
+  for _, k in ipairs(ns.STATS) do
+    if ns.selected[k] then ns.active[k] = true end
+  end
+end
+
+-- "Reinitialiser" : plus rien de coche ni d'applique
+function ns.ClearSelection()
+  wipe(ns.selected)
+  wipe(ns.active)
+end
+
 function ns.RequestItem(itemID)
   if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(itemID) end
 end
@@ -50,7 +86,7 @@ function ns.RecipeMatches(recipeID)
     return false, true
   end
   for _, k in ipairs(ns.STATS) do
-    if ns.selected[k] and stats[k] and stats[k] > 0 then return true, false end
+    if ns.active[k] and stats[k] and stats[k] > 0 then return true, false end
   end
   return false, false
 end

@@ -72,7 +72,7 @@ local function Debug()
     if not ok then out[#out + 1] = "nodes: erreur " .. tostring(err) end
   end
   local s = ns.debugStats
-  out[#out + 1] = "nativeFilter=" .. tostring(ns.nativeFilter) .. " hooked=" .. tostring(ns.IsNativeHooked())
+  out[#out + 1] = "active=[" .. ns.ActiveNames() .. "] pending=" .. tostring(ns.IsPending()) .. " hooked=" .. tostring(ns.IsNativeHooked())
     .. " hookCalls=" .. s.hookCalls .. " removed=" .. s.removed
   out[#out + 1] = "lastError=" .. s.lastError
   ShowText(table.concat(out, "\n"))
