@@ -8,6 +8,8 @@ local DEFAULTS = {
   showButton = true,        -- petit bouton "SCF" sur la fenetre de metiers
   matchMode = "any",        -- "any" : au moins une stat cochee (OU) ; "all" : toutes (ET)
   rememberFilters = false,  -- filtre memorise par metier (et garde apres /reload)
+  showMinimap = true,       -- bouton autour de la mini-carte (Minimap.lua)
+  minimapAngle = 225,       -- position de ce bouton, en degres
 }
 
 -- ---------------------------------------------------------------------------
@@ -47,6 +49,10 @@ end
 
 -- Previent le reste de l'addon (Panel.lua definit ns.OnOptionsChanged)
 local function Changed(key)
+  if ns.UpdateMinimapButton and (key == "showMinimap" or key == "loaded") then
+    local ok, err = pcall(ns.UpdateMinimapButton)
+    if not ok then ns.RecordError(err) end
+  end
   if ns.OnOptionsChanged then
     local ok, err = pcall(ns.OnOptionsChanged, key)
     if not ok then ns.RecordError(err) end
@@ -168,6 +174,7 @@ end
 local function RefreshPanel()
   widgets.autoShow:SetChecked(ns.Opt("autoShow") and true or false)
   widgets.showButton:SetChecked(ns.Opt("showButton") and true or false)
+  widgets.showMinimap:SetChecked(ns.Opt("showMinimap") and true or false)
   widgets.remember:SetChecked(ns.Opt("rememberFilters") and true or false)
 
   local list = ns.CharacterProfessions()
@@ -204,8 +211,11 @@ local function BuildPanel()
   local showButton = NewCheck(panel, L.OPT_BUTTON)
   showButton:SetPoint("TOPLEFT", autoShow, "BOTTOMLEFT", 0, -2)
   showButton:SetScript("OnClick", function(self) ns.SetOpt("showButton", self:GetChecked() and true or false) end)
+  local showMinimap = NewCheck(panel, L.OPT_MINIMAP)
+  showMinimap:SetPoint("TOPLEFT", showButton, "BOTTOMLEFT", 0, -2)
+  showMinimap:SetScript("OnClick", function(self) ns.SetOpt("showMinimap", self:GetChecked() and true or false) end)
   local slashHint = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  slashHint:SetPoint("TOPLEFT", showButton, "BOTTOMLEFT", 4, -2)
+  slashHint:SetPoint("TOPLEFT", showMinimap, "BOTTOMLEFT", 4, -2)
   slashHint:SetText(L.OPT_HINT_SLASH)
 
   -- le mode de filtre (au moins une stat / toutes) est dans le panneau de filtrage, pas ici
@@ -223,7 +233,7 @@ local function BuildPanel()
   profNone:SetText(L.OPT_PROF_NONE)
   profNone:Hide()
 
-  widgets.autoShow, widgets.showButton = autoShow, showButton
+  widgets.autoShow, widgets.showButton, widgets.showMinimap = autoShow, showButton, showMinimap
   widgets.remember = remember
   widgets.profHint, widgets.profNone = profHint, profNone
 end

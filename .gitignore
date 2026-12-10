@@ -5,3 +5,6 @@ Thumbs.db
 *.tmp
 .vscode/
 .idea/
+
+# Archives a partager
+dist/
