@@ -41,13 +41,18 @@ function ns.AnyActive()
   return false
 end
 
--- noms localises des stats du filtre applique, separes par des virgules ("" si aucun)
+-- vrai si le mode de filtre est "toutes les stats" (ET) ; ns.Opt est defini dans Options.lua
+function ns.MatchAll()
+  return ns.Opt and ns.Opt("matchMode") == "all" or false
+end
+
+-- noms localises des stats du filtre applique, relies par "ou" / "et" selon le mode ("" si aucun)
 function ns.ActiveNames()
   local t = {}
   for _, k in ipairs(ns.STATS) do
     if ns.active[k] then t[#t + 1] = _G[k] or k end
   end
-  return table.concat(t, ", ")
+  return table.concat(t, ns.MatchAll() and ns.L.SEP_ALL or ns.L.SEP_ANY)
 end
 
 -- vrai si les cases cochees different du filtre applique
@@ -227,10 +232,20 @@ function ns.StatText(stats)
   return table.concat(parts, ", ")
 end
 
--- vrai si les stats contiennent une stat du filtre applique
+-- vrai si les stats contiennent une stat du filtre applique (mode OU) ou toutes (mode ET)
 function ns.StatsMatchActive(stats)
+  -- presence de la cle suffit : 0 veut dire "stat trouvee dans le texte, valeur inconnue"
+  if ns.MatchAll() then
+    local any = false
+    for _, k in ipairs(ns.STATS) do
+      if ns.active[k] then
+        if stats[k] == nil then return false end
+        any = true
+      end
+    end
+    return any
+  end
   for _, k in ipairs(ns.STATS) do
-    -- presence de la cle suffit : 0 veut dire "stat trouvee dans le texte, valeur inconnue"
     if ns.active[k] and stats[k] ~= nil then return true end
   end
   return false
@@ -317,6 +332,20 @@ function ns.IsExcludedProfession()
   if ExcludedEnum(info.profession) then return true end
   if EXCLUDED_SKILLLINES[info.professionID] or EXCLUDED_SKILLLINES[info.parentProfessionID] then return true end
   return false
+end
+
+function ns.IsExcludedSkillLine(id)
+  return EXCLUDED_SKILLLINES[id] and true or false
+end
+
+-- Identifiant du metier ouvert (ligne de competence de base) et son nom, ou nil
+function ns.CurrentProfessionKey()
+  local info = C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
+  if not info then return nil end
+  local id = info.professionID
+  if info.parentProfessionID and info.parentProfessionID ~= 0 then id = info.parentProfessionID end
+  if not id or id == 0 then return nil end
+  return id, info.professionName
 end
 
 -- Cadres de Blizzard (nil si absents)

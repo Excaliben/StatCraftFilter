@@ -42,7 +42,8 @@ end
 
 local function Prune(provider)
   if not ns.AnyActive() then return end
-  if ns.IsExcludedProfession() then return end   -- recolte, peche, secourisme : liste intacte
+  -- recolte, peche, secourisme, ou metier decoche dans les options : liste intacte
+  if not ns.IsFilteredProfession() then return end
   if not provider or not provider.EnumerateEntireRange then return end
   local toRemove, missing = {}, false
   for _, node in provider:EnumerateEntireRange() do

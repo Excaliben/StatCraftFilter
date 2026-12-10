@@ -102,9 +102,24 @@ local function SafeRefresh()
   if not ok2 then ns.RecordError(err2) end
 end
 
+-- Option "memoriser le filtre de chaque metier" : metier dont le filtre est charge
+local loadedKey
+-- ouvert a la main (/scf ou bouton SCF) : reste ouvert meme si l'ouverture auto est desactivee
+local manualOpen = false
+
+local function SaveCurrentFilter()
+  if ns.Opt("rememberFilters") and loadedKey then ns.SaveFilterFor(loadedKey) end
+end
+
+-- cases a cocher alignees sur ns.selected (apres chargement d'un filtre memorise)
+local function SyncChecks()
+  for k, cb in pairs(checks) do cb:SetChecked(ns.selected[k] and true or false) end
+end
+
 -- Valider / Reinitialiser : met a jour le filtre applique, le panneau et la liste de Blizzard
 local function OnApply()
   ns.ApplySelection()
+  SaveCurrentFilter()
   retries = 0
   SafeRefresh()
   ns.ApplyNative()
@@ -112,7 +127,8 @@ end
 
 local function OnReset()
   ns.ClearSelection()
-  for _, cb in pairs(checks) do cb:SetChecked(false) end
+  SaveCurrentFilter()
+  SyncChecks()
   retries = 0
   SafeRefresh()
   ns.ApplyNative()
@@ -127,6 +143,8 @@ local function Build()
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
   f.TitleText:SetText("Stat Craft Filter")
+  -- fermeture par le X : le panneau ne doit pas se rouvrir tout seul si l'ouverture auto est desactivee
+  if f.CloseButton then f.CloseButton:HookScript("OnClick", function() manualOpen = false end) end
   f:Hide()
 
   local y = -30
@@ -194,24 +212,96 @@ local function Anchor()
 end
 
 -- Le panneau n'a de sens que sur l'onglet des recettes d'un metier de fabrication
--- (pas en recolte, peche, secourisme, ni sur les onglets Specialisations / Commandes)
-local function ShouldShow()
+-- (pas en recolte, peche, secourisme, ni sur les onglets Specialisations / Commandes,
+-- ni pour un metier decoche dans les options)
+local function CanShow()
   if not ProfessionsFrame then return TradeSkillFrame and TradeSkillFrame:IsShown() or false end
   if not ProfessionsFrame:IsShown() then return false end
   local cp = ProfessionsFrame.CraftingPage
   if cp and not cp:IsShown() then return false end
-  return not ns.IsExcludedProfession()
+  return ns.IsFilteredProfession()
 end
 
--- Affiche ou masque le panneau selon la fenetre de metiers (erreurs tracees)
+-- Petit bouton "SCF" sur la fenetre de metiers (notre propre cadre, enfant de ProfessionsFrame)
+local toggleBtn
+local function UpdateButton(canShow)
+  if not ProfessionsFrame then return end
+  if not toggleBtn then
+    toggleBtn = CreateFrame("Button", nil, ProfessionsFrame, "UIPanelButtonTemplate")
+    toggleBtn:SetSize(44, 20)
+    toggleBtn:SetText("SCF")
+    local ref = ProfessionsFrame.MaximizeMinimize or ProfessionsFrame.CloseButton
+    if ref then
+      toggleBtn:SetPoint("RIGHT", ref, "LEFT", -4, 0)
+    else
+      toggleBtn:SetPoint("TOPRIGHT", ProfessionsFrame, "TOPRIGHT", -60, -2)
+    end
+    toggleBtn:SetFrameLevel(ProfessionsFrame:GetFrameLevel() + 10)
+    toggleBtn:SetScript("OnClick", function() ns.TogglePanel() end)
+    toggleBtn:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+      GameTooltip:SetText(L.BTN_TOGGLE_TIP)
+      GameTooltip:Show()
+    end)
+    toggleBtn:SetScript("OnLeave", GameTooltip_Hide)
+  end
+  toggleBtn:SetShown(ns.Opt("showButton") and canShow and true or false)
+end
+
+-- Affiche ou masque le panneau (et le bouton) selon la fenetre de metiers (erreurs tracees)
 local function UpdateVisibility()
   if not f then return end
-  local ok, show = pcall(ShouldShow)
-  if not ok then ns.RecordError(show); return end
-  if show then
+  local ok, can = pcall(CanShow)
+  if not ok then ns.RecordError(can); return end
+  local okB, errB = pcall(UpdateButton, can)
+  if not okB then ns.RecordError(errB) end
+  if can and (ns.Opt("autoShow") or manualOpen) then
     if not f:IsShown() then Anchor(); f:Show(); SafeRefresh() end
   elseif f:IsShown() then
     f:Hide()
+  end
+end
+
+-- Changement de metier : note son nom pour les options et, si l'option est active,
+-- charge le filtre memorise pour ce metier
+local function OnProfessionMaybeChanged()
+  local key, name = ns.CurrentProfessionKey()
+  if not key then return end
+  if ns.IsExcludedProfession() then return end   -- peche, recolte... : on garde le filtre en memoire
+  ns.RememberProfession(key, name)
+  if not ns.Opt("rememberFilters") or key == loadedKey then return end
+  loadedKey = key
+  ns.LoadFilterFor(key)
+  SyncChecks()
+  retries = 0
+  SafeRefresh()
+  ns.ApplyNative()
+end
+
+local function SafeProfessionChanged()
+  local ok, err = pcall(OnProfessionMaybeChanged)
+  if not ok then ns.RecordError(err) end
+  UpdateVisibility()
+end
+
+-- Appele par Options.lua a chaque reglage modifie
+function ns.OnOptionsChanged(key)
+  local open = ProfessionsFrame and ProfessionsFrame:IsShown()
+  if key == "rememberFilters" then
+    if ns.Opt("rememberFilters") and open then
+      -- on garde le filtre en cours comme filtre memorise du metier ouvert
+      loadedKey = ns.CurrentProfessionKey()
+      SaveCurrentFilter()
+    else
+      loadedKey = nil
+    end
+  end
+  if not f then return end
+  UpdateVisibility()
+  if open and (key == "matchMode" or key == "disabledProfessions") then
+    retries = 0
+    SafeRefresh()
+    ns.ApplyNative()
   end
 end
 
@@ -229,7 +319,17 @@ end
 -- /scf sans argument : affiche ou masque le panneau
 function ns.TogglePanel()
   if not f then Build() end
-  if f:IsShown() then f:Hide() else Anchor(); f:Show(); SafeRefresh() end
+  if f:IsShown() then
+    manualOpen = false
+    f:Hide()
+  else
+    -- fenetre de metiers ouverte sur un metier exclu ou decoche : pas de panneau
+    local ok, can = pcall(CanShow)
+    if not ok then ns.RecordError(can) end
+    if ProfessionsFrame and ProfessionsFrame:IsShown() and not (ok and can) then return end
+    manualOpen = true
+    Anchor(); f:Show(); SafeRefresh()
+  end
 end
 
 local ev = CreateFrame("Frame")
@@ -245,13 +345,14 @@ ev:SetScript("OnEvent", function(_, event)
     retries = 0
     ns.HookNative()
     HookCraftingPage()
-    C_Timer.After(0.1, UpdateVisibility)
+    C_Timer.After(0.1, SafeProfessionChanged)
   elseif event == "TRADE_SKILL_CLOSE" then
+    manualOpen = false
     if f then f:Hide() end
   elseif event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then
     -- changement de metier : peut passer d'un metier de fabrication a la peche, etc.
     retries = 0
-    C_Timer.After(0.1, UpdateVisibility)
+    C_Timer.After(0.1, SafeProfessionChanged)
   elseif f and f:IsShown() and not pending then
     pending = true
     C_Timer.After(0.4, function() pending = false; SafeRefresh() end)

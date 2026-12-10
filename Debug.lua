@@ -106,6 +106,18 @@ local function Debug()
     out[#out + 1] = "stats lues: " .. (stats and ns.StatText(stats) or "aucune") .. "  manquant=" .. tostring(miss)
   end)
   if not okT then out[#out + 1] = "tooltip: erreur " .. tostring(errT); ns.RecordError(errT) end
+  local okO, errO = pcall(function()
+    out[#out + 1] = "== Options == autoShow=" .. tostring(ns.Opt("autoShow")) .. " showButton=" .. tostring(ns.Opt("showButton"))
+      .. " matchMode=" .. tostring(ns.Opt("matchMode")) .. " rememberFilters=" .. tostring(ns.Opt("rememberFilters"))
+      .. " dbVersion=" .. tostring(ns.db and ns.db.version)
+    out[#out + 1] = "metier ouvert: " .. tostring(ns.CurrentProfessionKey()) .. " filtre=" .. tostring(ns.IsFilteredProfession())
+    local names = {}
+    for _, p in ipairs(ns.CharacterProfessions()) do
+      names[#names + 1] = p.id .. "=" .. p.name .. (ns.IsProfessionEnabled(p.id) and "" or " (off)")
+    end
+    out[#out + 1] = "metiers: " .. table.concat(names, ", ")
+  end)
+  if not okO then out[#out + 1] = "options: erreur " .. tostring(errO); ns.RecordError(errO) end
   local s = ns.debugStats
   out[#out + 1] = "active=[" .. ns.ActiveNames() .. "] pending=" .. tostring(ns.IsPending()) .. " hooked=" .. tostring(ns.IsNativeHooked())
     .. " hookCalls=" .. s.hookCalls .. " removed=" .. s.removed
@@ -116,6 +128,8 @@ end
 SLASH_STATCRAFTFILTER1 = "/scf"
 SLASH_STATCRAFTFILTER2 = "/statcraft"
 SlashCmdList.STATCRAFTFILTER = function(msg)
-  if msg and msg:lower():find("debug") then Debug(); return end
+  local m = msg and msg:lower() or ""
+  if m:find("debug") then Debug(); return end
+  if m:find("option") or m:find("config") then ns.OpenOptions(); return end
   ns.TogglePanel()
 end
