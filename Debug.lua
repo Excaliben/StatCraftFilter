@@ -71,6 +71,31 @@ local function Debug()
     end)
     if not ok then out[#out + 1] = "nodes: erreur " .. tostring(err) end
   end
+  -- Tooltip de l'objet cree par la recette selectionnee (diagnostic des consommables)
+  local okT, errT = pcall(function()
+    out[#out + 1] = "== Recette selectionnee =="
+    out[#out + 1] = "C_TooltipInfo.GetItemByID: " .. tostring(C_TooltipInfo and C_TooltipInfo.GetItemByID)
+      .. "  ITEM_SPELL_TRIGGER_ONUSE: " .. tostring(ITEM_SPELL_TRIGGER_ONUSE)
+    local recipeID
+    local sf = cp and cp.SchematicForm
+    if sf and sf.GetRecipeInfo then
+      local info = sf:GetRecipeInfo()
+      recipeID = info and info.recipeID
+    end
+    recipeID = recipeID or ns.lastRecipeID
+    out[#out + 1] = "recipeID: " .. tostring(recipeID)
+    if not recipeID then return end
+    local itemID = ns.GetOutputItemID(recipeID)
+    out[#out + 1] = "itemID: " .. tostring(itemID)
+    if not itemID then return end
+    local data = C_TooltipInfo and C_TooltipInfo.GetItemByID and C_TooltipInfo.GetItemByID(itemID)
+    for i, line in ipairs((data and data.lines) or {}) do
+      out[#out + 1] = i .. ": " .. tostring(line.leftText) .. (line.rightText and ("  |  " .. tostring(line.rightText)) or "")
+    end
+    local stats, miss = ns.GetAllStats(itemID)
+    out[#out + 1] = "stats lues: " .. (stats and ns.StatText(stats) or "aucune") .. "  manquant=" .. tostring(miss)
+  end)
+  if not okT then out[#out + 1] = "tooltip: erreur " .. tostring(errT); ns.RecordError(errT) end
   local s = ns.debugStats
   out[#out + 1] = "active=[" .. ns.ActiveNames() .. "] pending=" .. tostring(ns.IsPending()) .. " hooked=" .. tostring(ns.IsNativeHooked())
     .. " hookCalls=" .. s.hookCalls .. " removed=" .. s.removed

@@ -24,6 +24,7 @@ local function UpdateList()
       row.text:SetPoint("RIGHT", -2, 0); row.text:SetJustifyH("LEFT")
       row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
       row:SetScript("OnClick", function(self)
+        ns.lastRecipeID = self.recipeID   -- pour /scf debug
         if C_TradeSkillUI.OpenRecipe then C_TradeSkillUI.OpenRecipe(self.recipeID) end
       end)
       row:SetScript("OnEnter", function(self)
@@ -60,23 +61,12 @@ local function Refresh()
     if info and info.learned then
       local itemID = ns.GetOutputItemID(id)
       if itemID then
-        local stats = ns.GetStats(itemID)
-        if stats then
-          local parts, match = {}, false
-          for _, k in ipairs(ns.STATS) do
-            local v = stats[k]
-            if v and v > 0 then
-              parts[#parts + 1] = "+" .. v .. " " .. (_G[k] or k)
-              if ns.active[k] then match = true end
-            end
-          end
-          if match then
-            results[#results + 1] = { id = id, itemID = itemID, name = info.name,
-              icon = info.icon, statText = table.concat(parts, ", ") }
-          end
-        else
-          missing = true
-          ns.RequestItem(itemID)
+        -- stats d'equipement, ou a defaut celles du texte "Utiliser :" (consommables)
+        local stats, miss = ns.GetAllStats(itemID)
+        if miss then missing = true end
+        if stats and ns.StatsMatchActive(stats) then
+          results[#results + 1] = { id = id, itemID = itemID, name = info.name,
+            icon = info.icon, statText = ns.StatText(stats) }
         end
       end
     end
