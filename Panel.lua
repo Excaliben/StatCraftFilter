@@ -28,6 +28,7 @@ local function UpdateList()
         if C_TradeSkillUI.OpenRecipe then C_TradeSkillUI.OpenRecipe(self.recipeID) end
       end)
       row:SetScript("OnEnter", function(self)
+        if not self.itemID then return end
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetHyperlink("item:" .. self.itemID)
         GameTooltip:Show()
@@ -59,15 +60,12 @@ local function Refresh()
   for _, id in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
     local info = C_TradeSkillUI.GetRecipeInfo(id)
     if info and info.learned then
-      local itemID = ns.GetOutputItemID(id)
-      if itemID then
-        -- stats d'equipement, ou a defaut celles du texte "Utiliser :" (consommables)
-        local stats, miss = ns.GetAllStats(itemID)
-        if miss then missing = true end
-        if stats and ns.StatsMatchActive(stats) then
-          results[#results + 1] = { id = id, itemID = itemID, name = info.name,
-            icon = info.icon, statText = ns.StatText(stats) }
-        end
+      -- stats d'equipement, texte "Utiliser :" (consommables) et titre de categorie
+      local stats, miss, itemID = ns.GetRecipeStats(id, info.categoryID)
+      if miss then missing = true end
+      if stats and ns.StatsMatchActive(stats) then
+        results[#results + 1] = { id = id, itemID = itemID, name = info.name,
+          icon = info.icon, statText = ns.StatText(stats) }
       end
     end
   end
@@ -76,7 +74,10 @@ local function Refresh()
   UpdateList()
   if missing and retries < 6 then
     retries = retries + 1
-    C_Timer.After(1, Refresh)
+    C_Timer.After(1, function()
+      local ok, err = pcall(Refresh)
+      if not ok then ns.RecordError(err) end
+    end)
   end
 end
 
@@ -192,6 +193,39 @@ local function Anchor()
   end
 end
 
+-- Le panneau n'a de sens que sur l'onglet des recettes d'un metier de fabrication
+-- (pas en recolte, peche, secourisme, ni sur les onglets Specialisations / Commandes)
+local function ShouldShow()
+  if not ProfessionsFrame then return TradeSkillFrame and TradeSkillFrame:IsShown() or false end
+  if not ProfessionsFrame:IsShown() then return false end
+  local cp = ProfessionsFrame.CraftingPage
+  if cp and not cp:IsShown() then return false end
+  return not ns.IsExcludedProfession()
+end
+
+-- Affiche ou masque le panneau selon la fenetre de metiers (erreurs tracees)
+local function UpdateVisibility()
+  if not f then return end
+  local ok, show = pcall(ShouldShow)
+  if not ok then ns.RecordError(show); return end
+  if show then
+    if not f:IsShown() then Anchor(); f:Show(); SafeRefresh() end
+  elseif f:IsShown() then
+    f:Hide()
+  end
+end
+
+-- Onglets de ProfessionsFrame : HookScript ne remplace rien (pas de taint)
+local pageHooked
+local function HookCraftingPage()
+  if pageHooked then return end
+  local cp = ProfessionsFrame and ProfessionsFrame.CraftingPage
+  if not cp then return end
+  pageHooked = true
+  cp:HookScript("OnShow", function() C_Timer.After(0, UpdateVisibility) end)
+  cp:HookScript("OnHide", function() C_Timer.After(0, UpdateVisibility) end)
+end
+
 -- /scf sans argument : affiche ou masque le panneau
 function ns.TogglePanel()
   if not f then Build() end
@@ -203,15 +237,21 @@ ev:RegisterEvent("TRADE_SKILL_SHOW")
 ev:RegisterEvent("TRADE_SKILL_CLOSE")
 ev:RegisterEvent("TRADE_SKILL_LIST_UPDATE")
 ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+ev:RegisterEvent("TRADE_SKILL_DATA_SOURCE_CHANGED")
 local pending
 ev:SetScript("OnEvent", function(_, event)
   if event == "TRADE_SKILL_SHOW" then
     if not f then Build() end
     retries = 0
     ns.HookNative()
-    C_Timer.After(0.1, function() Anchor(); f:Show(); SafeRefresh() end)
+    HookCraftingPage()
+    C_Timer.After(0.1, UpdateVisibility)
   elseif event == "TRADE_SKILL_CLOSE" then
     if f then f:Hide() end
+  elseif event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then
+    -- changement de metier : peut passer d'un metier de fabrication a la peche, etc.
+    retries = 0
+    C_Timer.After(0.1, UpdateVisibility)
   elseif f and f:IsShown() and not pending then
     pending = true
     C_Timer.After(0.4, function() pending = false; SafeRefresh() end)

@@ -73,6 +73,11 @@ local function Debug()
   end
   -- Tooltip de l'objet cree par la recette selectionnee (diagnostic des consommables)
   local okT, errT = pcall(function()
+    local pi = C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
+    out[#out + 1] = "== Metier == " .. (pi and ("profession=" .. tostring(pi.profession) .. " professionID="
+      .. tostring(pi.professionID) .. " parent=" .. tostring(pi.parentProfessionID) .. " gathering="
+      .. tostring(pi.isGatheringProfession) .. " nom=" .. tostring(pi.professionName)) or "nil")
+      .. " exclu=" .. tostring(ns.IsExcludedProfession())
     out[#out + 1] = "== Recette selectionnee =="
     out[#out + 1] = "C_TooltipInfo.GetItemByID: " .. tostring(C_TooltipInfo and C_TooltipInfo.GetItemByID)
       .. "  ITEM_SPELL_TRIGGER_ONUSE: " .. tostring(ITEM_SPELL_TRIGGER_ONUSE)
@@ -92,7 +97,12 @@ local function Debug()
     for i, line in ipairs((data and data.lines) or {}) do
       out[#out + 1] = i .. ": " .. tostring(line.leftText) .. (line.rightText and ("  |  " .. tostring(line.rightText)) or "")
     end
-    local stats, miss = ns.GetAllStats(itemID)
+    local rinfo = C_TradeSkillUI.GetRecipeInfo(recipeID)
+    local catID = rinfo and rinfo.categoryID
+    local cinfo = catID and C_TradeSkillUI.GetCategoryInfo and C_TradeSkillUI.GetCategoryInfo(catID)
+    out[#out + 1] = "categorie: " .. tostring(catID) .. " " .. tostring(cinfo and cinfo.name)
+      .. " parent=" .. tostring(cinfo and cinfo.parentCategoryID)
+    local stats, miss = ns.GetRecipeStats(recipeID, catID)
     out[#out + 1] = "stats lues: " .. (stats and ns.StatText(stats) or "aucune") .. "  manquant=" .. tostring(miss)
   end)
   if not okT then out[#out + 1] = "tooltip: erreur " .. tostring(errT); ns.RecordError(errT) end

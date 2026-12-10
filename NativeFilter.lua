@@ -42,12 +42,14 @@ end
 
 local function Prune(provider)
   if not ns.AnyActive() then return end
+  if ns.IsExcludedProfession() then return end   -- recolte, peche, secourisme : liste intacte
   if not provider or not provider.EnumerateEntireRange then return end
   local toRemove, missing = {}, false
   for _, node in provider:EnumerateEntireRange() do
-    local id = RecipeIDOf(node:GetData())
+    local d = node:GetData()
+    local id = RecipeIDOf(d)
     if id then
-      local ok, miss = ns.RecipeMatches(id)
+      local ok, miss = ns.RecipeMatches(id, d.recipeInfo.categoryID)
       if miss then missing = true end
       if not ok then toRemove[#toRemove + 1] = node end
     end

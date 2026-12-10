@@ -135,6 +135,31 @@ local function ValueNear(text, s, e)
   return n and tonumber(n) or 0
 end
 
+-- Minuscules + apostrophes/espaces typographiques ramenees en ASCII. Le jeu ecrit "d'endurance"
+-- avec l'apostrophe typographique, dont les octets (>= 128) passaient pour des lettres (bug v0.5.0 :
+-- seule la Force, "de Force", etait trouvee).
+local function Normalize(text)
+  local t = text:lower()
+  t = t:gsub("\226\128\153", "'")   -- apostrophe typographique droite
+  t = t:gsub("\226\128\152", "'")   -- apostrophe typographique gauche
+  t = t:gsub("\194\160", " ")   -- espace insecable
+  t = t:gsub("\226\128\175", " ")   -- espace fine insecable
+  return t
+end
+
+-- Stats citees dans un texte : [cle] = valeur (0 si withValue est faux ou valeur introuvable)
+function ns.FindStatsInText(text, withValue)
+  local low = Normalize(text)
+  local stats = {}
+  for k, words in pairs(GetStatWords()) do
+    for _, w in ipairs(words) do
+      local s, e = FindWord(low, w)
+      if s then stats[k] = withValue and ValueNear(low, s, e) or 0; break end
+    end
+  end
+  return stats
+end
+
 -- cache[itemID] = { stats = {[cle] = valeur}, text = "texte Utiliser" } ; false = rien a lire
 ns.tooltipCache = {}
 
@@ -163,14 +188,7 @@ function ns.GetConsumableStats(itemID)
     return nil, false
   end
   local text = table.concat(useText, " ")
-  local low = text:lower()
-  local stats = {}
-  for k, words in pairs(GetStatWords()) do
-    for _, w in ipairs(words) do
-      local s, e = FindWord(low, w)
-      if s then stats[k] = ValueNear(low, s, e); break end
-    end
-  end
+  local stats = ns.FindStatsInText(text, true)
   ns.tooltipCache[itemID] = { stats = stats, text = text }
   return stats, false
 end
@@ -218,13 +236,87 @@ function ns.StatsMatchActive(stats)
   return false
 end
 
--- renvoie matche, donneesManquantes
-function ns.RecipeMatches(recipeID)
+-- ---------------------------------------------------------------------------
+-- Titres de categorie : en Cuisine, "Nourriture modifiant l'endurance", etc.
+-- On lit le nom de la categorie de la recette et de ses parents.
+-- ---------------------------------------------------------------------------
+local categoryCache = {}   -- [categoryID] = stats trouvees dans le nom (table, eventuellement vide)
+
+local function CategoryOwnStats(categoryID)
+  local c = categoryCache[categoryID]
+  if c then return c end
+  local info = C_TradeSkillUI.GetCategoryInfo and C_TradeSkillUI.GetCategoryInfo(categoryID)
+  if not info then return {}, nil end           -- pas mis en cache : peut-etre pas encore charge
+  c = { stats = (info.name and ns.FindStatsInText(info.name, false)) or {}, parent = info.parentCategoryID }
+  categoryCache[categoryID] = c
+  return c
+end
+
+-- stats citees par le nom de la categorie ou de l'un de ses parents (au plus 5 niveaux)
+function ns.GetCategoryStats(categoryID)
+  local stats = {}
+  local id, depth = categoryID, 0
+  while id and id ~= 0 and depth < 5 do
+    local c = CategoryOwnStats(id)
+    for k in pairs(c.stats or {}) do stats[k] = 0 end
+    id, depth = c.parent, depth + 1
+  end
+  return stats
+end
+
+-- Stats d'une recette : objet cree (equipement ou "Utiliser :") + titre de categorie.
+-- Renvoie stats ou nil, donneesManquantes, itemID
+function ns.GetRecipeStats(recipeID, categoryID)
+  if not categoryID then
+    local info = C_TradeSkillUI.GetRecipeInfo(recipeID)
+    categoryID = info and info.categoryID
+  end
+  local catStats = categoryID and ns.GetCategoryStats(categoryID) or {}
   local itemID = ns.GetOutputItemID(recipeID)
-  if not itemID then return false, false end
-  local stats, missing = ns.GetAllStats(itemID)
+  local itemStats, missing
+  if itemID then itemStats, missing = ns.GetAllStats(itemID) end
+  local merged, any = {}, false
+  for k, v in pairs(catStats) do merged[k] = v; any = true end
+  -- la valeur lue sur l'objet l'emporte sur le 0 ("valeur inconnue") de la categorie
+  for k, v in pairs(itemStats or {}) do
+    if not merged[k] or v > 0 then merged[k] = v end
+    any = true
+  end
+  if not any and (missing or not itemStats) then return nil, missing and true or false, itemID end
+  return merged, missing and true or false, itemID
+end
+
+-- renvoie matche, donneesManquantes
+function ns.RecipeMatches(recipeID, categoryID)
+  local stats, missing = ns.GetRecipeStats(recipeID, categoryID)
   if not stats then return false, missing end
-  return ns.StatsMatchActive(stats), false
+  if ns.StatsMatchActive(stats) then return true, false end
+  return false, missing
+end
+
+-- ---------------------------------------------------------------------------
+-- Metiers sans interet pour le filtre : recolte, peche, secourisme, archeologie
+-- ---------------------------------------------------------------------------
+local EXCLUDED_SKILLLINES = {
+  [182] = true, [186] = true, [393] = true,   -- Herboristerie, Minage, Depecage
+  [356] = true, [129] = true, [794] = true,   -- Peche, Secourisme, Archeologie
+}
+
+local function ExcludedEnum(p)
+  local E = Enum and Enum.Profession
+  if not E or p == nil then return false end
+  return p == E.Herbalism or p == E.Mining or p == E.Skinning or p == E.Fishing
+    or p == E.FirstAid or p == E.Archaeology
+end
+
+-- vrai si le metier ouvert doit masquer le panneau et ne pas etre filtre
+function ns.IsExcludedProfession()
+  local info = C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
+  if not info then return false end
+  if info.isGatheringProfession then return true end
+  if ExcludedEnum(info.profession) then return true end
+  if EXCLUDED_SKILLLINES[info.professionID] or EXCLUDED_SKILLLINES[info.parentProfessionID] then return true end
+  return false
 end
 
 -- Cadres de Blizzard (nil si absents)
