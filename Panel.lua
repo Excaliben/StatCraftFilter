@@ -26,6 +26,14 @@ local function UpdateList()
       row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
       row:SetScript("OnClick", function(self)
         ns.lastRecipeID = self.recipeID   -- pour /scf debug
+        -- selection dans la liste de Blizzard (affiche la recette a droite et fait defiler) ; repli sur OpenRecipe
+        local list = ProfessionsFrame and ProfessionsFrame.CraftingPage and ProfessionsFrame.CraftingPage.RecipeList
+        local info = C_TradeSkillUI.GetRecipeInfo(self.recipeID)
+        if list and list.SelectRecipe and info then
+          local ok, res = pcall(list.SelectRecipe, list, info, true)
+          if ok and res then return end          -- res = element selectionne, nil si absent de la liste
+          if not ok then ns.RecordError(res) end
+        end
         if C_TradeSkillUI.OpenRecipe then C_TradeSkillUI.OpenRecipe(self.recipeID) end
       end)
       row:SetScript("OnEnter", function(self)
