@@ -4,7 +4,31 @@ local ADDON, ns = ...
 ns.STATS = {
   "ITEM_MOD_STRENGTH_SHORT", "ITEM_MOD_AGILITY_SHORT", "ITEM_MOD_STAMINA_SHORT",
   "ITEM_MOD_INTELLECT_SHORT", "ITEM_MOD_SPIRIT_SHORT",
+  -- stats secondaires (etape 4) ; l'ordre place "Puissance d'attaque", libelle long, seule sur sa ligne
+  "RESISTANCE0_NAME", "ITEM_MOD_CRIT_RATING_SHORT", "ITEM_MOD_HIT_RATING_SHORT",
+  "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT", "SCF_RESISTANCES", "ITEM_MOD_ATTACK_POWER_SHORT",
 }
+ns.PRIMARY_COUNT = 5      -- les 5 premieres de ns.STATS : stats principales
+
+-- autres cles de GetItemStats comptees pour la meme stat (variantes melee/distance/sorts, 6 ecoles
+-- de resistance regroupees). Cles non verifiees sur Forever : /scf debug liste les cles brutes.
+ns.STAT_ALIASES = {
+  ITEM_MOD_CRIT_RATING_SHORT = { "ITEM_MOD_CRIT_MELEE_RATING_SHORT", "ITEM_MOD_CRIT_RANGED_RATING_SHORT",
+    "ITEM_MOD_CRIT_SPELL_RATING_SHORT", "ITEM_MOD_SPELL_CRIT_RATING_SHORT" },
+  ITEM_MOD_HIT_RATING_SHORT = { "ITEM_MOD_HIT_MELEE_RATING_SHORT", "ITEM_MOD_HIT_RANGED_RATING_SHORT",
+    "ITEM_MOD_HIT_SPELL_RATING_SHORT", "ITEM_MOD_SPELL_HIT_RATING_SHORT" },
+  ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = { "ITEM_MOD_DEFENSE_SKILL_SHORT" },
+  ITEM_MOD_ATTACK_POWER_SHORT = { "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", "ITEM_MOD_MELEE_ATTACK_POWER_SHORT" },
+  SCF_RESISTANCES = { "RESISTANCE1_NAME", "RESISTANCE2_NAME", "RESISTANCE3_NAME",
+    "RESISTANCE4_NAME", "RESISTANCE5_NAME", "RESISTANCE6_NAME" },
+}
+
+-- Libelle affiche : texte de l'addon pour les secondaires (les globales du client moderne disent
+-- "Score de coup critique", faux en Classic), sinon la globale du jeu
+function ns.StatLabel(k)
+  local l = rawget(ns.L, "STAT_" .. k)
+  return l or _G[k] or k
+end
 
 ns.selected = {}          -- [cle de stat] = true si cochee (pas encore forcement appliquee)
 ns.active = {}            -- [cle de stat] = true si appliquee par "Valider" : c'est le filtre reel
@@ -50,7 +74,7 @@ end
 function ns.ActiveNames()
   local t = {}
   for _, k in ipairs(ns.STATS) do
-    if ns.active[k] then t[#t + 1] = _G[k] or k end
+    if ns.active[k] then t[#t + 1] = ns.StatLabel(k) end
   end
   return table.concat(t, ns.MatchAll() and ns.L.SEP_ALL or ns.L.SEP_ANY)
 end
@@ -96,7 +120,7 @@ local statWords            -- [cle] = { mots en minuscules }, construit au premi
 local function GetStatWords()
   if statWords then return statWords end
   statWords = {}
-  for _, k in ipairs(ns.STATS) do
+  for i, k in ipairs(ns.STATS) do
     local list, seen = {}, {}
     local function add(w)
       if type(w) == "string" and w ~= "" then
@@ -104,8 +128,14 @@ local function GetStatWords()
         if not seen[w] then seen[w] = true; list[#list + 1] = w end
       end
     end
-    add(_G[k])
-    add(_G["SPELL_STAT" .. SPELL_STAT_INDEX[k] .. "_NAME"])
+    if i <= ns.PRIMARY_COUNT then
+      add(_G[k])
+      add(_G["SPELL_STAT" .. SPELL_STAT_INDEX[k] .. "_NAME"])
+    else
+      -- secondaires : mots du fichier de locale (WORDS_<cle>, separes par "|")
+      local w = rawget(ns.L, "WORDS_" .. k)
+      if type(w) == "string" then for word in w:gmatch("[^|]+") do add(word) end end
+    end
     statWords[k] = list
   end
   return statWords
@@ -152,12 +182,15 @@ local function Normalize(text)
   return t
 end
 
--- Stats citees dans un texte : [cle] = valeur (0 si withValue est faux ou valeur introuvable)
-function ns.FindStatsInText(text, withValue)
+-- Stats citees dans un texte : [cle] = valeur (0 si withValue est faux ou valeur introuvable).
+-- primaryOnly : seulement les 5 stats principales (titres de categorie : "Armure" y est trop courant)
+function ns.FindStatsInText(text, withValue, primaryOnly)
   local low = Normalize(text)
   local stats = {}
-  for k, words in pairs(GetStatWords()) do
-    for _, w in ipairs(words) do
+  local words = GetStatWords()
+  for i, k in ipairs(ns.STATS) do
+    if primaryOnly and i > ns.PRIMARY_COUNT then break end
+    for _, w in ipairs(words[k]) do
       local s, e = FindWord(low, w)
       if s then stats[k] = withValue and ValueNear(low, s, e) or 0; break end
     end
@@ -213,7 +246,12 @@ function ns.GetAllStats(itemID)
   end
   local gear, any = {}, false
   for _, k in ipairs(ns.STATS) do
-    if stats[k] and stats[k] > 0 then gear[k] = stats[k]; any = true end
+    -- valeur = la plus forte parmi la cle et ses variantes (ex. meilleure resistance)
+    local v = stats[k] or 0
+    for _, a in ipairs(ns.STAT_ALIASES[k] or {}) do
+      if (stats[a] or 0) > v then v = stats[a] end
+    end
+    if v > 0 then gear[k] = v; any = true end
   end
   if any then return gear, false end
   return ns.GetConsumableStats(itemID)
@@ -225,8 +263,8 @@ function ns.StatText(stats)
   for _, k in ipairs(ns.STATS) do
     local v = stats[k]
     if v then
-      if v > 0 then parts[#parts + 1] = "+" .. v .. " " .. (_G[k] or k)
-      else parts[#parts + 1] = _G[k] or k end
+      if v > 0 then parts[#parts + 1] = "+" .. v .. " " .. ns.StatLabel(k)
+      else parts[#parts + 1] = ns.StatLabel(k) end
     end
   end
   return table.concat(parts, ", ")
@@ -262,7 +300,7 @@ local function CategoryOwnStats(categoryID)
   if c then return c end
   local info = C_TradeSkillUI.GetCategoryInfo and C_TradeSkillUI.GetCategoryInfo(categoryID)
   if not info then return {}, nil end           -- pas mis en cache : peut-etre pas encore charge
-  c = { stats = (info.name and ns.FindStatsInText(info.name, false)) or {}, parent = info.parentCategoryID }
+  c = { stats = (info.name and ns.FindStatsInText(info.name, false, true)) or {}, parent = info.parentCategoryID }
   categoryCache[categoryID] = c
   return c
 end

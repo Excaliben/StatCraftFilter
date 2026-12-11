@@ -102,6 +102,11 @@ local function Debug()
     local cinfo = catID and C_TradeSkillUI.GetCategoryInfo and C_TradeSkillUI.GetCategoryInfo(catID)
     out[#out + 1] = "categorie: " .. tostring(catID) .. " " .. tostring(cinfo and cinfo.name)
       .. " parent=" .. tostring(cinfo and cinfo.parentCategoryID)
+    -- cles brutes de GetItemStats : pour confirmer les noms des stats secondaires sur Forever
+    local raw = {}
+    for k, v in pairs(ns.GetStats(itemID) or {}) do raw[#raw + 1] = tostring(k) .. "=" .. tostring(v) end
+    table.sort(raw)
+    out[#out + 1] = "GetItemStats: " .. (#raw > 0 and table.concat(raw, ", ") or "aucune")
     local stats, miss = ns.GetRecipeStats(recipeID, catID)
     out[#out + 1] = "stats lues: " .. (stats and ns.StatText(stats) or "aucune") .. "  manquant=" .. tostring(miss)
   end)

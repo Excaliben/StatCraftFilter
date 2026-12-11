@@ -91,7 +91,7 @@ local function UpdateMode()
   modeAll:SetChecked(all)
   local names = {}
   for _, k in ipairs(ns.STATS) do
-    if ns.selected[k] then names[#names + 1] = _G[k] or k end
+    if ns.selected[k] then names[#names + 1] = ns.StatLabel(k) end
   end
   local example = #names < 2
   if example then names = { _G.ITEM_MOD_STRENGTH_SHORT or "Strength", _G.ITEM_MOD_STAMINA_SHORT or "Stamina" } end
@@ -158,7 +158,7 @@ end
 
 local function Build()
   f = CreateFrame("Frame", "StatCraftFilterFrame", UIParent, "BasicFrameTemplateWithInset")
-  f:SetSize(260, 540)
+  f:SetSize(260, 618)
   f:SetFrameStrata("HIGH")
   f:SetMovable(true); f:EnableMouse(true)
   f:RegisterForDrag("LeftButton")
@@ -176,7 +176,7 @@ local function Build()
     cb:SetPoint("TOPLEFT", 12 + ((i - 1) % 2) * 120, y - math.floor((i - 1) / 2) * 26)
     local fs = cb:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     fs:SetPoint("LEFT", cb, "RIGHT", 2, 0)
-    fs:SetText(_G[k] or k)
+    fs:SetText(ns.StatLabel(k))
     cb:SetChecked(ns.selected[k] and true or false)
     -- cocher ne filtre plus : on note la selection, seul "Valider" l'applique
     cb:SetScript("OnClick", function(self)
@@ -189,7 +189,7 @@ local function Build()
 
   -- Mode de filtre : s'applique tout de suite (pas besoin de Valider), memorise dans StatCraftFilterDB
   local modeTitle = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  modeTitle:SetPoint("TOPLEFT", 14, -112)
+  modeTitle:SetPoint("TOPLEFT", 14, -190)
   modeTitle:SetText(L.MODE_TITLE)
   local function NewRadio(yOff, label, value)
     local rb = CreateFrame("CheckButton", nil, f, "UIRadioButtonTemplate")
@@ -208,12 +208,12 @@ local function Build()
     end)
     return rb, ex
   end
-  modeAny, modeAnyEx = NewRadio(-128, L.MODE_ANY, "any")
-  modeAll, modeAllEx = NewRadio(-160, L.MODE_ALL, "all")
+  modeAny, modeAnyEx = NewRadio(-206, L.MODE_ANY, "any")
+  modeAll, modeAllEx = NewRadio(-238, L.MODE_ALL, "all")
 
   local apply = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   apply:SetSize(110, 22)
-  apply:SetPoint("TOPLEFT", 12, -194)
+  apply:SetPoint("TOPLEFT", 12, -272)
   apply:SetText(L.BTN_APPLY)
   apply:SetScript("OnClick", OnApply)
 
@@ -224,22 +224,22 @@ local function Build()
   reset:SetScript("OnClick", OnReset)
 
   status = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  status:SetPoint("TOPLEFT", 14, -224)
+  status:SetPoint("TOPLEFT", 14, -302)
   status:SetPoint("RIGHT", -14, 0)
   status:SetJustifyH("LEFT")
   status:SetWordWrap(false)
 
   pendingText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  pendingText:SetPoint("TOPLEFT", 14, -240)
+  pendingText:SetPoint("TOPLEFT", 14, -318)
   pendingText:SetTextColor(1, 0.6, 0.2)
   pendingText:SetText(L.STATUS_PENDING)
   pendingText:Hide()
 
   hint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  hint:SetPoint("TOPLEFT", 14, -256)
+  hint:SetPoint("TOPLEFT", 14, -334)
 
   scroll = CreateFrame("ScrollFrame", "StatCraftFilterScroll", f, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", 10, -272)
+  scroll:SetPoint("TOPLEFT", 10, -350)
   scroll:SetPoint("BOTTOMRIGHT", -30, 10)
   content = CreateFrame("Frame", nil, scroll)
   content:SetSize(210, 1)

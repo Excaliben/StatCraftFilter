@@ -36,6 +36,13 @@ local enUS = {
   OPT_PROF_HINT    = "The panel is shown and the list filtered only for checked professions.",
   OPT_PROF_NONE    = "No profession found: open the profession window once.",
   OPTIONS_COMBAT   = "Stat Craft Filter: options are not available in combat.",
+  -- stats secondaires : libelle de la case, puis mots cherches dans le texte "Use:" (separes par |)
+  STAT_RESISTANCE0_NAME = "Armor",            WORDS_RESISTANCE0_NAME = "armor",
+  STAT_ITEM_MOD_CRIT_RATING_SHORT = "Critical", WORDS_ITEM_MOD_CRIT_RATING_SHORT = "critical",
+  STAT_ITEM_MOD_HIT_RATING_SHORT = "Hit",     WORDS_ITEM_MOD_HIT_RATING_SHORT = "chance to hit",
+  STAT_ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "Defense", WORDS_ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "defense",
+  STAT_SCF_RESISTANCES = "Resistances",       WORDS_SCF_RESISTANCES = "resistance|resistances",
+  STAT_ITEM_MOD_ATTACK_POWER_SHORT = "Attack power", WORDS_ITEM_MOD_ATTACK_POWER_SHORT = "attack power",
 }
 
 local frFR = {
@@ -73,6 +80,12 @@ local frFR = {
   OPT_PROF_HINT    = "Le panneau s'affiche et la liste est filtrée uniquement pour les métiers cochés.",
   OPT_PROF_NONE    = "Aucun métier trouvé : ouvre une fois la fenêtre de métiers.",
   OPTIONS_COMBAT   = "Stat Craft Filter : options indisponibles en combat.",
+  STAT_RESISTANCE0_NAME = "Armure",           WORDS_RESISTANCE0_NAME = "armure",
+  STAT_ITEM_MOD_CRIT_RATING_SHORT = "Critique", WORDS_ITEM_MOD_CRIT_RATING_SHORT = "critique",
+  STAT_ITEM_MOD_HIT_RATING_SHORT = "Toucher", WORDS_ITEM_MOD_HIT_RATING_SHORT = "toucher",
+  STAT_ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "Défense", WORDS_ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "défense",
+  STAT_SCF_RESISTANCES = "Résistances",       WORDS_SCF_RESISTANCES = "résistance|résistances",
+  STAT_ITEM_MOD_ATTACK_POWER_SHORT = "Puissance d'attaque", WORDS_ITEM_MOD_ATTACK_POWER_SHORT = "puissance d'attaque",
 }
 
 local L = (GetLocale() == "frFR") and frFR or enUS
