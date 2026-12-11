@@ -185,14 +185,33 @@ local function Build()
   if f.CloseButton then f.CloseButton:HookScript("OnClick", function() manualOpen = false end) end
   f:Hide()
 
-  local y = -30
+  -- deux groupes (principales / bonus de combat), 2 colonnes ; un libelle trop large pour une
+  -- demi-colonne prend toute la ligne (mesure en jeu : marche en FR comme en EN)
+  local ROW, HALF = 24, 92
+  local y, col = -28, 0
+  local function Header(text)
+    if col == 1 then y = y - ROW; col = 0 end
+    local h = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    h:SetPoint("TOPLEFT", 14, y)
+    h:SetText(text)
+    y = y - 14
+  end
+  Header(L.SECTION_PRIMARY)
   for i, k in ipairs(ns.STATS) do
+    if i == ns.PRIMARY_COUNT + 1 then
+      if col == 1 then y = y - ROW; col = 0 end
+      y = y - 4
+      Header(L.SECTION_COMBAT)
+    end
     local cb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
     cb:SetSize(24, 24)
-    cb:SetPoint("TOPLEFT", 12 + ((i - 1) % 2) * 120, y - math.floor((i - 1) / 2) * 26)
     local fs = cb:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     fs:SetPoint("LEFT", cb, "RIGHT", 2, 0)
     fs:SetText(ns.StatLabel(k))
+    local wide = fs:GetStringWidth() > HALF
+    if wide and col == 1 then y = y - ROW; col = 0 end
+    cb:SetPoint("TOPLEFT", 12 + col * 120, y)
+    if wide or col == 1 then y = y - ROW; col = 0 else col = 1 end
     cb:SetChecked(ns.selected[k] and true or false)
     -- cocher ne filtre plus : on note la selection, seul "Valider" l'applique
     cb:SetScript("OnClick", function(self)
@@ -202,10 +221,14 @@ local function Build()
     end)
     checks[k] = cb
   end
+  if col == 1 then y = y - ROW end
+  -- la suite etait placee pour des cases finissant a -184 : on decale d'autant et le panneau grandit
+  local d = -184 - y
+  f:SetHeight(618 + d)
 
   -- Mode de filtre : s'applique tout de suite (pas besoin de Valider), memorise dans StatCraftFilterDB
   local modeTitle = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  modeTitle:SetPoint("TOPLEFT", 14, -190)
+  modeTitle:SetPoint("TOPLEFT", 14, -190 - d)
   modeTitle:SetText(L.MODE_TITLE)
   local function NewRadio(yOff, label, value)
     local rb = CreateFrame("CheckButton", nil, f, "UIRadioButtonTemplate")
@@ -224,12 +247,12 @@ local function Build()
     end)
     return rb, ex
   end
-  modeAny, modeAnyEx = NewRadio(-206, L.MODE_ANY, "any")
-  modeAll, modeAllEx = NewRadio(-238, L.MODE_ALL, "all")
+  modeAny, modeAnyEx = NewRadio(-206 - d, L.MODE_ANY, "any")
+  modeAll, modeAllEx = NewRadio(-238 - d, L.MODE_ALL, "all")
 
   local apply = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   apply:SetSize(110, 22)
-  apply:SetPoint("TOPLEFT", 12, -272)
+  apply:SetPoint("TOPLEFT", 12, -272 - d)
   apply:SetText(L.BTN_APPLY)
   apply:SetScript("OnClick", OnApply)
 
@@ -240,22 +263,22 @@ local function Build()
   reset:SetScript("OnClick", OnReset)
 
   status = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  status:SetPoint("TOPLEFT", 14, -302)
+  status:SetPoint("TOPLEFT", 14, -302 - d)
   status:SetPoint("RIGHT", -14, 0)
   status:SetJustifyH("LEFT")
   status:SetWordWrap(false)
 
   pendingText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  pendingText:SetPoint("TOPLEFT", 14, -318)
+  pendingText:SetPoint("TOPLEFT", 14, -318 - d)
   pendingText:SetTextColor(1, 0.6, 0.2)
   pendingText:SetText(L.STATUS_PENDING)
   pendingText:Hide()
 
   hint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  hint:SetPoint("TOPLEFT", 14, -334)
+  hint:SetPoint("TOPLEFT", 14, -334 - d)
 
   scroll = CreateFrame("ScrollFrame", "StatCraftFilterScroll", f, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", 10, -350)
+  scroll:SetPoint("TOPLEFT", 10, -350 - d)
   scroll:SetPoint("BOTTOMRIGHT", -30, 10)
   content = CreateFrame("Frame", nil, scroll)
   content:SetSize(210, 1)

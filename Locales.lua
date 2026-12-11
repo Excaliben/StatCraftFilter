@@ -38,11 +38,17 @@ local enUS = {
   OPTIONS_COMBAT   = "Stat Craft Filter: options are not available in combat.",
   -- stats secondaires : libelle de la case, puis mots cherches dans le texte "Use:" (separes par |)
   STAT_RESISTANCE0_NAME = "Armor",            WORDS_RESISTANCE0_NAME = "armor",
-  STAT_ITEM_MOD_CRIT_RATING_SHORT = "Critical Strike", WORDS_ITEM_MOD_CRIT_RATING_SHORT = "critical",
-  STAT_ITEM_MOD_HIT_RATING_SHORT = "Hit",     WORDS_ITEM_MOD_HIT_RATING_SHORT = "chance to hit",
+  STAT_ITEM_MOD_CRIT_RATING_SHORT = "% Crit", WORDS_ITEM_MOD_CRIT_RATING_SHORT = "critical",
+  STAT_ITEM_MOD_HIT_RATING_SHORT = "% Hit",     WORDS_ITEM_MOD_HIT_RATING_SHORT = "chance to hit",
   STAT_ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "Defense", WORDS_ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "defense",
   STAT_SCF_RESISTANCES = "Resistances",       WORDS_SCF_RESISTANCES = "resistance|resistances",
   STAT_ITEM_MOD_ATTACK_POWER_SHORT = "Attack Power", WORDS_ITEM_MOD_ATTACK_POWER_SHORT = "attack power",
+  STAT_ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = "Spell Damage",
+  WORDS_ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = "damage and healing done by magical spells|damage done by magical spells|spell damage",
+  STAT_ITEM_MOD_SPELL_HEALING_DONE_SHORT = "Healing Power",
+  WORDS_ITEM_MOD_SPELL_HEALING_DONE_SHORT = "damage and healing done by magical spells|healing done by|healing power",
+  SECTION_PRIMARY  = "Primary stats",
+  SECTION_COMBAT   = "Combat bonuses",
 }
 
 local frFR = {
@@ -81,11 +87,17 @@ local frFR = {
   OPT_PROF_NONE    = "Aucun métier trouvé : ouvre une fois la fenêtre de métiers.",
   OPTIONS_COMBAT   = "Stat Craft Filter : options indisponibles en combat.",
   STAT_RESISTANCE0_NAME = "Armure",           WORDS_RESISTANCE0_NAME = "armure",
-  STAT_ITEM_MOD_CRIT_RATING_SHORT = "Critique", WORDS_ITEM_MOD_CRIT_RATING_SHORT = "critique",
-  STAT_ITEM_MOD_HIT_RATING_SHORT = "Toucher", WORDS_ITEM_MOD_HIT_RATING_SHORT = "toucher",
+  STAT_ITEM_MOD_CRIT_RATING_SHORT = "% de critique", WORDS_ITEM_MOD_CRIT_RATING_SHORT = "critique",
+  STAT_ITEM_MOD_HIT_RATING_SHORT = "% de toucher", WORDS_ITEM_MOD_HIT_RATING_SHORT = "toucher",
   STAT_ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "Défense", WORDS_ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "défense",
   STAT_SCF_RESISTANCES = "Résistances",       WORDS_SCF_RESISTANCES = "résistance|résistances",
   STAT_ITEM_MOD_ATTACK_POWER_SHORT = "Puissance d'attaque", WORDS_ITEM_MOD_ATTACK_POWER_SHORT = "puissance d'attaque",
+  STAT_ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = "Dégâts des sorts",
+  WORDS_ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = "dégâts et les soins|dégâts infligés par les sorts|dégâts des sorts",
+  STAT_ITEM_MOD_SPELL_HEALING_DONE_SHORT = "Puissance de soins",
+  WORDS_ITEM_MOD_SPELL_HEALING_DONE_SHORT = "dégâts et les soins|soins prodigués|puissance des soins|puissance de soins",
+  SECTION_PRIMARY  = "Caractéristiques principales",
+  SECTION_COMBAT   = "Bonus de combat",
 }
 
 local L = (GetLocale() == "frFR") and frFR or enUS
