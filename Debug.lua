@@ -126,6 +126,7 @@ local function Debug()
   local s = ns.debugStats
   out[#out + 1] = "active=[" .. ns.ActiveNames() .. "] pending=" .. tostring(ns.IsPending()) .. " hooked=" .. tostring(ns.IsNativeHooked())
     .. " hookCalls=" .. s.hookCalls .. " removed=" .. s.removed
+  out[#out + 1] = "ancrage panneau: " .. (s.anchor or "pas encore ouvert")
   out[#out + 1] = "lastError=" .. s.lastError
   ShowText(table.concat(out, "\n"))
 end

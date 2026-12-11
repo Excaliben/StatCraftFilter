@@ -254,10 +254,41 @@ local function Build()
   scroll:SetScrollChild(content)
 end
 
+-- Les onglets a icones debordent a droite de ProfessionsFrame : on se place apres eux.
+-- shortcut: ne cherche que dans les enfants (2 niveaux) de ProfessionsFrame, sinon ecart fixe de 45 px.
+local TAB_FALLBACK, TAB_MAX = 45, 80
+local function TabsOffset(pf)
+  local scale, edge = pf:GetEffectiveScale(), pf:GetRight()
+  if not edge then return TAB_FALLBACK, "repli (bord inconnu)" end
+  local best, bestName
+  local function scan(parent, depth)
+    for _, c in ipairs({ parent:GetChildren() }) do
+      if c ~= f and c:IsShown() then
+        local l, r = c:GetLeft(), c:GetRight()
+        if l and r then
+          local k = c:GetEffectiveScale() / scale
+          l, r = l * k - edge, r * k - edge
+          -- un cadre qui commence pres du bord droit et depasse un peu (pas un cadre lointain)
+          if l > -10 and r > 0 and r <= TAB_MAX and (not best or r > best) then
+            best, bestName = r, c:GetName() or c:GetDebugName() or "?"
+          end
+        end
+        if depth < 2 then scan(c, depth + 1) end
+      end
+    end
+  end
+  local ok, err = pcall(scan, pf, 1)
+  if not ok then ns.RecordError(err); return TAB_FALLBACK, "repli (erreur)" end
+  if not best then return TAB_FALLBACK, "repli (aucun onglet trouve)" end
+  return math.ceil(best) + 4, bestName
+end
+
 local function Anchor()
   f:ClearAllPoints()
   if ProfessionsFrame and ProfessionsFrame:IsShown() then
-    f:SetPoint("TOPLEFT", ProfessionsFrame, "TOPRIGHT", 4, 0)
+    local x, src = TabsOffset(ProfessionsFrame)
+    ns.debugStats.anchor = x .. " px, " .. src
+    f:SetPoint("TOPLEFT", ProfessionsFrame, "TOPRIGHT", x, 0)
   elseif TradeSkillFrame and TradeSkillFrame:IsShown() then
     f:SetPoint("TOPLEFT", TradeSkillFrame, "TOPRIGHT", 4, 0)
   else
