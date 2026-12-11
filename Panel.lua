@@ -2,7 +2,8 @@
 local ADDON, ns = ...
 local L = ns.L
 
-local ROW_H = 22
+local ROW_H = 30            -- 2 lignes : nom puis stats
+local PANEL_W, LIST_W = 340, 300
 local results, rows = {}, {}
 local retries = 0
 local f, scroll, content, hint, status, pendingText
@@ -16,13 +17,19 @@ local function UpdateList()
     local row = rows[i]
     if r and not row then
       row = CreateFrame("Button", nil, content)
-      row:SetSize(210, ROW_H)
+      row:SetSize(LIST_W, ROW_H)
       row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
       row.icon = row:CreateTexture(nil, "ARTWORK")
-      row.icon:SetSize(18, 18); row.icon:SetPoint("LEFT", 2, 0)
+      row.icon:SetSize(24, 24); row.icon:SetPoint("LEFT", 2, 0)
+      -- une ligne chacun, coupes par "..." si trop longs (le tooltip donne le detail)
       row.text = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-      row.text:SetPoint("LEFT", row.icon, "RIGHT", 4, 0)
-      row.text:SetPoint("RIGHT", -2, 0); row.text:SetJustifyH("LEFT")
+      row.text:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 4, -1)
+      row.text:SetPoint("TOPRIGHT", -2, -1)     -- TOPRIGHT/BOTTOMRIGHT : un point RIGHT centrerait le texte
+      row.stats = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      row.stats:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 4, 1)
+      row.stats:SetPoint("BOTTOMRIGHT", -2, 1)
+      row.stats:SetTextColor(0.53, 1, 0.53)
+      for _, t in ipairs({ row.text, row.stats }) do t:SetJustifyH("LEFT"); t:SetWordWrap(false) end
       row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
       row:SetScript("OnClick", function(self)
         ns.lastRecipeID = self.recipeID   -- pour /scf debug
@@ -49,7 +56,8 @@ local function UpdateList()
       if r then
         row.recipeID, row.itemID = r.id, r.itemID
         row.icon:SetTexture(r.icon)
-        row.text:SetText(r.name .. "  |cff88ff88" .. r.statText .. "|r")
+        row.text:SetText(r.name)
+        row.stats:SetText(r.statText)
         row:Show()
       else
         row:Hide()
@@ -58,21 +66,29 @@ local function UpdateList()
   end
 end
 
+-- Case grisee si aucune recette apprise du metier n'a cette stat. Jamais pendant un chargement
+-- (stats incompletes), ni pour une case cochee (on doit pouvoir la decocher).
+local function UpdateAvailability(present, missing)
+  for k, cb in pairs(checks) do
+    local on = missing or present[k] or ns.selected[k] or false
+    cb:SetEnabled(on)
+    cb.label:SetFontObject(on and GameFontNormal or GameFontDisable)
+  end
+end
+
 local function Refresh()
   if not f or not f:IsShown() then return end
   wipe(results)
-  if not ns.AnyActive() then
-    hint:SetText(L.HINT_PICK_STAT)
-    UpdateList(); return
-  end
-  local missing = false
+  local filtering = ns.AnyActive()
+  local missing, present = false, {}
   for _, id in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
     local info = C_TradeSkillUI.GetRecipeInfo(id)
     if info and info.learned then
       -- stats d'equipement, texte "Utiliser :" (consommables) et titre de categorie
       local stats, miss, itemID = ns.GetRecipeStats(id, info.categoryID)
       if miss then missing = true end
-      if stats and ns.StatsMatchActive(stats) then
+      if stats then for k in pairs(stats) do present[k] = true end end
+      if filtering and stats and ns.StatsMatchActive(stats) then
         -- score de tri = somme des valeurs des stats filtrees (0 = valeur inconnue, en fin de liste)
         local score = 0
         for _, k in ipairs(ns.STATS) do
@@ -83,11 +99,12 @@ local function Refresh()
       end
     end
   end
+  UpdateAvailability(present, missing)
   table.sort(results, function(a, b)
     if a.score ~= b.score then return a.score > b.score end
     return a.name < b.name
   end)
-  hint:SetText(L.RECIPES_COUNT:format(#results) .. (missing and L.LOADING or ""))
+  hint:SetText((filtering and L.RECIPES_COUNT:format(#results) or L.HINT_PICK_STAT) .. (missing and L.LOADING or ""))
   UpdateList()
   if missing and retries < 6 then
     retries = retries + 1
@@ -174,7 +191,7 @@ end
 
 local function Build()
   f = CreateFrame("Frame", "StatCraftFilterFrame", UIParent, "BasicFrameTemplateWithInset")
-  f:SetSize(260, 618)
+  f:SetSize(PANEL_W, 618)   -- hauteur : celle de la fenetre de metiers quand elle est ouverte (Anchor)
   f:SetFrameStrata("HIGH")
   f:SetMovable(true); f:EnableMouse(true)
   f:RegisterForDrag("LeftButton")
@@ -187,7 +204,7 @@ local function Build()
 
   -- deux groupes (principales / bonus de combat), 2 colonnes ; un libelle trop large pour une
   -- demi-colonne prend toute la ligne (mesure en jeu : marche en FR comme en EN)
-  local ROW, HALF = 24, 92
+  local ROW, HALF, COL_W = 24, 132, 160
   local y, col = -28, 0
   local function Header(text)
     if col == 1 then y = y - ROW; col = 0 end
@@ -210,7 +227,8 @@ local function Build()
     fs:SetText(ns.StatLabel(k))
     local wide = fs:GetStringWidth() > HALF
     if wide and col == 1 then y = y - ROW; col = 0 end
-    cb:SetPoint("TOPLEFT", 12 + col * 120, y)
+    cb:SetPoint("TOPLEFT", 12 + col * COL_W, y)
+    cb.label = fs
     if wide or col == 1 then y = y - ROW; col = 0 else col = 1 end
     cb:SetChecked(ns.selected[k] and true or false)
     -- cocher ne filtre plus : on note la selection, seul "Valider" l'applique
@@ -233,13 +251,13 @@ local function Build()
   local function NewRadio(yOff, label, value)
     local rb = CreateFrame("CheckButton", nil, f, "UIRadioButtonTemplate")
     rb:SetPoint("TOPLEFT", 16, yOff)
-    rb:SetHitRectInsets(0, -210, -2, -14)   -- le texte et l'exemple sont cliquables aussi
+    rb:SetHitRectInsets(0, -(PANEL_W - 50), -2, -14)   -- le texte et l'exemple sont cliquables aussi
     local fs = rb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     fs:SetPoint("LEFT", rb, "RIGHT", 4, 0)
     fs:SetText(label)
     local ex = rb:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     ex:SetPoint("TOPLEFT", fs, "BOTTOMLEFT", 0, -2)
-    ex:SetWidth(210); ex:SetJustifyH("LEFT"); ex:SetWordWrap(false)
+    ex:SetWidth(PANEL_W - 50); ex:SetJustifyH("LEFT"); ex:SetWordWrap(false)
     rb:SetScript("OnClick", function()
       ns.SetOpt("matchMode", value)    -- Options.lua -> ns.OnOptionsChanged : liste et panneau mis a jour
       local ok, err = pcall(UpdateMode)
@@ -281,7 +299,7 @@ local function Build()
   scroll:SetPoint("TOPLEFT", 10, -350 - d)
   scroll:SetPoint("BOTTOMRIGHT", -30, 10)
   content = CreateFrame("Frame", nil, scroll)
-  content:SetSize(210, 1)
+  content:SetSize(LIST_W, 1)
   scroll:SetScrollChild(content)
 end
 
@@ -320,6 +338,7 @@ local function Anchor()
     local x, src = TabsOffset(ProfessionsFrame)
     ns.debugStats.anchor = x .. " px, " .. src
     f:SetPoint("TOPLEFT", ProfessionsFrame, "TOPRIGHT", x, 0)
+    f:SetPoint("BOTTOMLEFT", ProfessionsFrame, "BOTTOMRIGHT", x, 0)   -- meme hauteur que la fenetre de metiers
   elseif TradeSkillFrame and TradeSkillFrame:IsShown() then
     f:SetPoint("TOPLEFT", TradeSkillFrame, "TOPRIGHT", 4, 0)
   else

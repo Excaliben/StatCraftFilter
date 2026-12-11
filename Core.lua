@@ -50,13 +50,20 @@ function ns.GetStats(itemID)
   return GetItemStats and GetItemStats(s)
 end
 
+-- objet produit par la recette : fixe, mis en cache (le panneau parcourt tout le metier a chaque mise a jour)
+local outputCache = {}
 function ns.GetOutputItemID(recipeID)
+  if outputCache[recipeID] then return outputCache[recipeID] end
+  local id
   local ok, schem = pcall(C_TradeSkillUI.GetRecipeSchematic, recipeID, false)
-  if ok and schem and schem.outputItemID then return schem.outputItemID end
-  if C_TradeSkillUI.GetRecipeItemLink then
+  if ok and schem and schem.outputItemID then
+    id = schem.outputItemID
+  elseif C_TradeSkillUI.GetRecipeItemLink then
     local link = C_TradeSkillUI.GetRecipeItemLink(recipeID)
-    if link then return tonumber(link:match("item:(%d+)")) end
+    if link then id = tonumber(link:match("item:(%d+)")) end
   end
+  outputCache[recipeID] = id
+  return id
 end
 
 function ns.AnySelected()
