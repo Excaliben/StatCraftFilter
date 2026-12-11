@@ -27,7 +27,7 @@ local enUS = {
   PROF_165 = "Leatherworking", PROF_197 = "Tailoring", PROF_185 = "Cooking",
   MODE_TITLE       = "Show items that have:",
   MODE_ANY         = "At least one checked stat",
-  MODE_ALL         = "All checked stats together",
+  MODE_ALL         = "All checked stats at once",
   MODE_ANY_EX      = "%s: one is enough",
   MODE_ALL_EX      = "%s on the same item",
   MODE_EXAMPLE     = "e.g. %s",
@@ -38,11 +38,11 @@ local enUS = {
   OPTIONS_COMBAT   = "Stat Craft Filter: options are not available in combat.",
   -- stats secondaires : libelle de la case, puis mots cherches dans le texte "Use:" (separes par |)
   STAT_RESISTANCE0_NAME = "Armor",            WORDS_RESISTANCE0_NAME = "armor",
-  STAT_ITEM_MOD_CRIT_RATING_SHORT = "Critical", WORDS_ITEM_MOD_CRIT_RATING_SHORT = "critical",
+  STAT_ITEM_MOD_CRIT_RATING_SHORT = "Critical Strike", WORDS_ITEM_MOD_CRIT_RATING_SHORT = "critical",
   STAT_ITEM_MOD_HIT_RATING_SHORT = "Hit",     WORDS_ITEM_MOD_HIT_RATING_SHORT = "chance to hit",
   STAT_ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "Defense", WORDS_ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "defense",
   STAT_SCF_RESISTANCES = "Resistances",       WORDS_SCF_RESISTANCES = "resistance|resistances",
-  STAT_ITEM_MOD_ATTACK_POWER_SHORT = "Attack power", WORDS_ITEM_MOD_ATTACK_POWER_SHORT = "attack power",
+  STAT_ITEM_MOD_ATTACK_POWER_SHORT = "Attack Power", WORDS_ITEM_MOD_ATTACK_POWER_SHORT = "attack power",
 }
 
 local frFR = {
