@@ -209,13 +209,18 @@ function ns.FindStatsInText(text, withValue, primaryOnly)
   return stats
 end
 
--- cache[itemID] = { stats = {[cle] = valeur}, text = "texte Utiliser" } ; false = rien a lire
+-- cache[itemID] = { stats = {[cle] = valeur}, text = "texte Utiliser", time = GetTime() }.
+-- Un resultat negatif (pas de ligne "Utiliser :" ou aucune stat lue) expire : le texte du sort peut
+-- arriver apres l'objet (bug v0.11.0 : un plat lu trop tot restait sans stat jusqu'au /reload).
 ns.tooltipCache = {}
+local NEG_TTL = 10   -- secondes avant de relire un tooltip sans stat
 
 -- Renvoie stats (table, eventuellement vide), donneesManquantes
 function ns.GetConsumableStats(itemID)
   local cached = ns.tooltipCache[itemID]
-  if cached ~= nil then return cached and cached.stats or nil, false end
+  if cached and ((cached.stats and next(cached.stats)) or GetTime() - cached.time < NEG_TTL) then
+    return cached.stats, false
+  end
   if not (C_TooltipInfo and C_TooltipInfo.GetItemByID) then return nil, false end
   if C_Item and C_Item.IsItemDataCachedByID and not C_Item.IsItemDataCachedByID(itemID) then
     ns.RequestItem(itemID)
@@ -233,12 +238,12 @@ function ns.GetConsumableStats(itemID)
     if type(t) == "string" and t:lower():find(trigger, 1, true) then useText[#useText + 1] = t end
   end
   if #useText == 0 then
-    ns.tooltipCache[itemID] = false
+    ns.tooltipCache[itemID] = { time = GetTime() }
     return nil, false
   end
   local text = table.concat(useText, " ")
   local stats = ns.FindStatsInText(text, true)
-  ns.tooltipCache[itemID] = { stats = stats, text = text }
+  ns.tooltipCache[itemID] = { stats = stats, text = text, time = GetTime() }
   return stats, false
 end
 

@@ -107,6 +107,9 @@ local function Debug()
     for k, v in pairs(ns.GetStats(itemID) or {}) do raw[#raw + 1] = tostring(k) .. "=" .. tostring(v) end
     table.sort(raw)
     out[#out + 1] = "GetItemStats: " .. (#raw > 0 and table.concat(raw, ", ") or "aucune")
+    local c = ns.tooltipCache[itemID]
+    out[#out + 1] = "cache tooltip: " .. (not c and "vide" or (c.stats and next(c.stats)) and "stats"
+      or ("negatif il y a " .. math.floor(GetTime() - c.time) .. " s"))
     local stats, miss = ns.GetRecipeStats(recipeID, catID)
     out[#out + 1] = "stats lues: " .. (stats and ns.StatText(stats) or "aucune") .. "  manquant=" .. tostring(miss)
   end)
