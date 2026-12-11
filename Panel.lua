@@ -65,12 +65,20 @@ local function Refresh()
       local stats, miss, itemID = ns.GetRecipeStats(id, info.categoryID)
       if miss then missing = true end
       if stats and ns.StatsMatchActive(stats) then
+        -- score de tri = somme des valeurs des stats filtrees (0 = valeur inconnue, en fin de liste)
+        local score = 0
+        for _, k in ipairs(ns.STATS) do
+          if ns.active[k] then score = score + (stats[k] or 0) end
+        end
         results[#results + 1] = { id = id, itemID = itemID, name = info.name,
-          icon = info.icon, statText = ns.StatText(stats) }
+          icon = info.icon, statText = ns.StatText(stats), score = score }
       end
     end
   end
-  table.sort(results, function(a, b) return a.name < b.name end)
+  table.sort(results, function(a, b)
+    if a.score ~= b.score then return a.score > b.score end
+    return a.name < b.name
+  end)
   hint:SetText(L.RECIPES_COUNT:format(#results) .. (missing and L.LOADING or ""))
   UpdateList()
   if missing and retries < 6 then
