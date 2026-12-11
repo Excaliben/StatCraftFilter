@@ -66,29 +66,21 @@ local function UpdateList()
   end
 end
 
--- Case grisee si aucune recette apprise du metier n'a cette stat. Jamais pendant un chargement
--- (stats incompletes), ni pour une case cochee (on doit pouvoir la decocher).
-local function UpdateAvailability(present, missing)
-  for k, cb in pairs(checks) do
-    local on = missing or present[k] or ns.selected[k] or false
-    cb:SetEnabled(on)
-    cb.label:SetFontObject(on and GameFontNormal or GameFontDisable)
-  end
-end
-
 local function Refresh()
   if not f or not f:IsShown() then return end
   wipe(results)
-  local filtering = ns.AnyActive()
-  local missing, present = false, {}
+  if not ns.AnyActive() then
+    hint:SetText(L.HINT_PICK_STAT)
+    UpdateList(); return
+  end
+  local missing = false
   for _, id in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
     local info = C_TradeSkillUI.GetRecipeInfo(id)
     if info and info.learned then
       -- stats d'equipement, texte "Utiliser :" (consommables) et titre de categorie
       local stats, miss, itemID = ns.GetRecipeStats(id, info.categoryID)
       if miss then missing = true end
-      if stats then for k in pairs(stats) do present[k] = true end end
-      if filtering and stats and ns.StatsMatchActive(stats) then
+      if stats and ns.StatsMatchActive(stats) then
         -- score de tri = somme des valeurs des stats filtrees (0 = valeur inconnue, en fin de liste)
         local score = 0
         for _, k in ipairs(ns.STATS) do
@@ -99,12 +91,11 @@ local function Refresh()
       end
     end
   end
-  UpdateAvailability(present, missing)
   table.sort(results, function(a, b)
     if a.score ~= b.score then return a.score > b.score end
     return a.name < b.name
   end)
-  hint:SetText((filtering and L.RECIPES_COUNT:format(#results) or L.HINT_PICK_STAT) .. (missing and L.LOADING or ""))
+  hint:SetText(L.RECIPES_COUNT:format(#results) .. (missing and L.LOADING or ""))
   UpdateList()
   if missing and retries < 6 then
     retries = retries + 1
@@ -228,7 +219,6 @@ local function Build()
     local wide = fs:GetStringWidth() > HALF
     if wide and col == 1 then y = y - ROW; col = 0 end
     cb:SetPoint("TOPLEFT", 12 + col * COL_W, y)
-    cb.label = fs
     if wide or col == 1 then y = y - ROW; col = 0 else col = 1 end
     cb:SetChecked(ns.selected[k] and true or false)
     -- cocher ne filtre plus : on note la selection, seul "Valider" l'applique
