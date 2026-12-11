@@ -1,0 +1,18 @@
+Stat Craft Filter
+Copyright (c) 2026 Excaliben. All Rights Reserved.
+
+You may download, install and use this add-on for personal use, and you may
+modify it for your own personal use.
+
+You may not redistribute this add-on or any modified version of it, in whole
+or in part, by any means (including re-uploading to add-on sites), without
+prior written permission from the author.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
+
+---
+
+Tous droits réservés. Usage et modification à titre personnel autorisés.
+Redistribution interdite (y compris version modifiée) sans accord écrit de l'auteur.

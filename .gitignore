@@ -1,10 +1,16 @@
-# Fichiers systeme / editeur
+# Fichiers systeme
 .DS_Store
 Thumbs.db
+desktop.ini
 *.bak
 *.tmp
+
+# Editeurs
 .vscode/
 .idea/
+*.swp
+*.sublime-*
 
 # Archives a partager
 dist/
+*.zip
