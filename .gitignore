@@ -14,3 +14,8 @@ desktop.ini
 # Archives a partager
 dist/
 *.zip
+
+# Fichiers de travail (restent en local, hors depot)
+_dev/
+.claude/
+CLAUDE.md
