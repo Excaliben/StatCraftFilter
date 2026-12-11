@@ -3,7 +3,7 @@
 ## Notes: Filter your profession recipes by stat (Strength, Stamina...) right in the crafting window.
 ## Notes-frFR: Filtre les recettes de tes metiers par stat (Force, Endurance...) directement dans la fenetre de craft.
 ## Author: Excaliben
-## Version: 0.9.1
+## Version: 0.9.2
 ## IconTexture: Interface\AddOns\StatCraftFilter\Media\icon
 ## SavedVariables: StatCraftFilterDB
 

@@ -1,0 +1,60 @@
+# Stat Craft Filter
+
+Addon pour **World of Warcraft: Forever** (interface 16001).
+*English version below.*
+
+## Français
+
+Stat Craft Filter ajoute à la fenêtre de métiers un panneau qui filtre la liste des recettes **par statistique**.
+Tu coches les stats qui t'intéressent, tu valides, et la liste de Blizzard ne montre plus que les recettes
+qui donnent ces stats.
+
+### Fonctions
+- **Filtre par stat** : Force, Agilité, Endurance, Intelligence, Esprit, et les stats secondaires
+  (armure, critique, toucher, défense, résistances, puissance d'attaque).
+- **Mode « au moins une » ou « toutes à la fois »** des stats cochées, réglable dans le panneau.
+- **Consommables** : les plats et autres objets « Utiliser : » sont reconnus d'après le texte de leur effet.
+- **Liste du panneau triée par valeur** : les recettes qui donnent le plus des stats choisies en premier.
+- Le panneau s'ouvre à côté de la fenêtre de métiers, après la colonne d'onglets.
+- **Mémoire du filtre par métier** (option), métiers activés ou non, ouverture automatique.
+- Bouton « SCF » sur la fenêtre de métiers et bouton de mini-carte déplaçable.
+- Ignoré pour la récolte, la pêche, le secourisme et l'archéologie.
+
+L'addon ne fait qu'afficher et filtrer : il ne lance aucun craft, la création reste un clic du joueur.
+
+### Commandes
+- `/scf` : ouvre ou ferme le panneau.
+- `/scf options` : ouvre les options (aussi dans Options > AddOns).
+- `/scf debug` : fenêtre de diagnostic, à copier (Ctrl+A, Ctrl+C) pour signaler un problème.
+
+### Installation
+Copier le dossier `StatCraftFilter` dans `World of Warcraft\_forever_\Interface\AddOns`, puis relancer le jeu.
+
+## English
+
+Stat Craft Filter adds a panel to the profession window that filters the recipe list **by stat**.
+Tick the stats you want, apply, and Blizzard's list only shows the recipes that give those stats.
+
+### Features
+- **Filter by stat**: Strength, Agility, Stamina, Intellect, Spirit, plus secondary stats
+  (armor, critical strike, hit, defense, resistances, attack power).
+- **"Any" or "all at once"** matching for the ticked stats, set in the panel.
+- **Consumables**: food and other "Use:" items are recognized from their effect text.
+- **Panel list sorted by value**: recipes giving the most of the chosen stats come first.
+- The panel opens next to the profession window, past the tab column.
+- **Per-profession filter memory** (option), per-profession on/off, auto-open.
+- "SCF" button on the profession window and a draggable minimap button.
+- Skipped for gathering, fishing, first aid and archaeology.
+
+The addon only displays and filters: it never crafts anything, crafting stays a player click.
+
+### Commands
+- `/scf`: show or hide the panel.
+- `/scf options`: open the options (also in Options > AddOns).
+- `/scf debug`: diagnostic window, copy it (Ctrl+A, Ctrl+C) to report a problem.
+
+### Install
+Copy the `StatCraftFilter` folder into `World of Warcraft\_forever_\Interface\AddOns`, then restart the game.
+
+## Licence / License
+All Rights Reserved — voir / see [LICENSE.txt](LICENSE.txt).
