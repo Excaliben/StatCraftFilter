@@ -11,11 +11,13 @@ qui donnent ces stats.
 
 ### Fonctions
 - **Filtre par stat** : Force, Agilité, Endurance, Intelligence, Esprit, et les stats secondaires
-  (armure, critique, toucher, défense, résistances, puissance d'attaque).
+  (armure, critique, toucher, défense, résistances, puissance d'attaque, dégâts des sorts, puissance de soins).
 - **Mode « au moins une » ou « toutes à la fois »** des stats cochées, réglable dans le panneau.
 - **Consommables** : les plats et autres objets « Utiliser : » sont reconnus d'après le texte de leur effet.
-- **Liste du panneau triée par valeur** : les recettes qui donnent le plus des stats choisies en premier.
-- Le panneau s'ouvre à côté de la fenêtre de métiers, après la colonne d'onglets.
+- **Liste du panneau triée par valeur** : les recettes qui donnent le plus des stats choisies en premier,
+  avec leurs stats sous le nom.
+- **Clic sur une recette du panneau** : elle est sélectionnée dans la liste de Blizzard, prête à fabriquer.
+- Le panneau s'ouvre à côté de la fenêtre de métiers, à la même hauteur, après la colonne d'onglets.
 - **Mémoire du filtre par métier** (option), métiers activés ou non, ouverture automatique.
 - Bouton « SCF » sur la fenêtre de métiers et bouton de mini-carte déplaçable.
 - Ignoré pour la récolte, la pêche, le secourisme et l'archéologie.
@@ -37,11 +39,13 @@ Tick the stats you want, apply, and Blizzard's list only shows the recipes that 
 
 ### Features
 - **Filter by stat**: Strength, Agility, Stamina, Intellect, Spirit, plus secondary stats
-  (armor, critical strike, hit, defense, resistances, attack power).
+  (armor, critical strike, hit, defense, resistances, attack power, spell damage, healing power).
 - **"Any" or "all at once"** matching for the ticked stats, set in the panel.
 - **Consumables**: food and other "Use:" items are recognized from their effect text.
-- **Panel list sorted by value**: recipes giving the most of the chosen stats come first.
-- The panel opens next to the profession window, past the tab column.
+- **Panel list sorted by value**: recipes giving the most of the chosen stats come first,
+  with their stats shown under the name.
+- **Click a recipe in the panel**: it gets selected in Blizzard's list, ready to craft.
+- The panel opens next to the profession window, at the same height, past the tab column.
 - **Per-profession filter memory** (option), per-profession on/off, auto-open.
 - "SCF" button on the profession window and a draggable minimap button.
 - Skipped for gathering, fishing, first aid and archaeology.
