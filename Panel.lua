@@ -65,6 +65,8 @@ local function UpdateList()
         row.recipeID, row.itemID, row.link, row.name = r.id, r.itemID, r.link, r.name
         row.icon:SetTexture(r.icon)
         row.text:SetText(r.name)
+        local color = ITEM_QUALITY_COLORS[r.quality] or NORMAL_FONT_COLOR   -- rarete inconnue : couleur du texte normal
+        row.text:SetTextColor(color.r, color.g, color.b)
         row.stats:SetText(r.statText)
         row.price:SetText(r.price and GetMoneyString(r.price, true) or "")
         row:Show()
@@ -95,7 +97,7 @@ local function RefreshAuction()
   local a = ns.auction
   for _, it in ipairs(a.items) do
     if ns.StatsMatchActive(it.stats) then
-      results[#results + 1] = { itemID = it.itemID, link = it.link, name = it.name, icon = it.icon,
+      results[#results + 1] = { itemID = it.itemID, link = it.link, name = it.name, icon = it.icon, quality = it.quality,
         price = it.price, statText = ns.StatText(it.stats), score = Score(it.stats) }
     end
   end
@@ -136,7 +138,8 @@ local function Refresh()
       if miss then missing = true end
       if stats and ns.StatsMatchActive(stats) then
         results[#results + 1] = { id = id, itemID = itemID, name = info.name,
-          icon = info.icon, statText = ns.StatText(stats), score = Score(stats) }
+          icon = info.icon, statText = ns.StatText(stats), score = Score(stats),
+          quality = itemID and C_Item.GetItemQualityByID(itemID) }
       end
     end
   end
@@ -568,6 +571,11 @@ function ns.TogglePanel()
     manualOpen, dismissed = true, false
     Anchor(); f:Show(); SafeRefresh()
   end
+end
+
+-- Appele par Auction.lua : clic sur le bouton "Filtre" de l'hotel des ventes
+function ns.OpenPanel()
+  if not (f and f:IsShown()) then ns.TogglePanel() end
 end
 
 -- Appele par Auction.lua : onglet change, hotel des ventes ouvert (opened) ou ferme

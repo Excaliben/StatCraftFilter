@@ -142,7 +142,7 @@ local function ReadRow(r)
   if not C_Item.GetItemInfo(id) then return nil, "missing" end
   local link = ns.AuctionLink(key)
   if not link then return nil, "unknown" end
-  local name, _, _, _, _, _, _, _, _, icon = C_Item.GetItemInfo(link)
+  local name, _, quality, _, _, _, _, _, _, icon = C_Item.GetItemInfo(link)
   if not name then return nil, "missing" end
   local stats = statsCache[link]
   if not stats then
@@ -152,7 +152,7 @@ local function ReadRow(r)
     if not stats or not next(stats) then return nil end
     statsCache[link] = stats
   end
-  return { itemID = id, link = link, name = name, icon = icon, stats = stats, price = r.minPrice }
+  return { itemID = id, link = link, name = name, icon = icon, quality = quality, stats = stats, price = r.minPrice }
 end
 
 local function Scan()
@@ -266,6 +266,10 @@ local function HookFrames()
       ah[n]:HookScript("OnHide", changed)
     end
   end
+  -- le bouton "Filtre" du jeu ouvre aussi notre panneau ; son menu (niveau, utilisable, rarete) reste intact
+  local filter = ah.SearchBar and ah.SearchBar.FilterButton
+  if filter then filter:HookScript("OnMouseDown", function() ns.OpenPanel() end)
+  else ns.RecordError("bouton Filtre de l'HV introuvable") end
   hooksecurefunc(C_AuctionHouse, "SendBrowseQuery", function() hold = ownSearch end)
   -- favoris et recherche par objets : autres recherches du joueur qui remplissent la meme liste
   for _, n in ipairs({ "SearchForFavorites", "SearchForItemKeys" }) do

@@ -23,6 +23,8 @@ qui donnent ces stats.
 - **Hôtel des ventes** : après une recherche, le panneau liste les objets trouvés qui ont les stats cochées, triés
   par valeur, avec leur prix. Un clic lance la recherche de l'objet. Les objets à suffixe (« de l'ours ») sont
   reconnus automatiquement ; ouvrir un objet confirme ses stats exactes.
+  Le bouton « Filtre » de l'hôtel des ventes ouvre aussi le panneau.
+- Noms colorés selon la rareté de l'objet.
 - Ignoré pour la récolte, la pêche, le secourisme et l'archéologie.
 
 L'addon ne fait qu'afficher et filtrer : il ne lance aucun craft ni achat, tout reste un clic du joueur.
@@ -54,6 +56,8 @@ Tick the stats you want, apply, and Blizzard's list only shows the recipes that 
 - **Auction house**: after a search, the panel lists the results that have the ticked stats, sorted by value, with
   their price. Clicking one searches for that item. Items with a suffix ("of the Bear") are recognized
   automatically; opening an item confirms its exact stats.
+  The auction house "Filter" button also opens the panel.
+- Names colored by item rarity.
 - Skipped for gathering, fishing, first aid and archaeology.
 
 The addon only displays and filters: it never crafts or buys anything, every action stays a player click.
