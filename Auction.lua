@@ -67,12 +67,18 @@ local function BonusByName(key)
   local base = C_Item.GetItemInfo(key.itemID)
   if not name or not base or name == base then return nil end   -- nom pas encore charge : on reessaiera
   searches = searches + 1
+  -- deux suffixes peuvent avoir le meme nom ("de defense" en francais : 14316 et 14333). Les deux series d'ID
+  -- se suivent presque partout, a 1579 ou 1580 pres : on garde le bonus le plus proche de cet ecart.
+  local expected = key.itemSuffix - 1579.5
   for _, range in ipairs(BONUS_RANGES) do
+    local best
     for b = range[1], range[2] do
-      if C_Item.GetItemInfo("item:" .. key.itemID .. "::::::::::::1:" .. b) == name then
-        ns.suffixByName[key.itemSuffix] = "1:" .. b
-        return "1:" .. b
-      end
+      if C_Item.GetItemInfo("item:" .. key.itemID .. "::::::::::::1:" .. b) == name
+        and (not best or math.abs(b - expected) < math.abs(best - expected)) then best = b end
+    end
+    if best then
+      ns.suffixByName[key.itemSuffix] = "1:" .. best
+      return "1:" .. best
     end
   end
   ns.suffixByName[key.itemSuffix] = false

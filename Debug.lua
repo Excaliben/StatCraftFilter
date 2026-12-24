@@ -119,13 +119,23 @@ local function Debug()
     out[#out + 1] = "== HV == achat=" .. tostring(ns.IsAuctionBuyShown()) .. " contexte=" .. tostring(ns.InAuction())
       .. " resultats=" .. a.total .. " avecStats=" .. #a.items .. " manquants=" .. a.missing
       .. " suffixeInconnu=" .. a.unknown .. " lecture=" .. tostring(a.scanning)
-    -- un exemple par suffixe
-    local shown = {}
+    -- un exemple par suffixe, avec les cles de stats que l'addon ne lit pas
+    local shown, read = {}, {}
+    for _, k in ipairs(ns.STATS) do
+      read[k] = true
+      for _, alias in ipairs(ns.STAT_ALIASES[k] or {}) do read[alias] = true end
+    end
     for _, it in ipairs(a.items) do
       local bonus = it.link:match("^item:%d+(.*)")
       if not shown[bonus] then
         shown[bonus] = true
+        local unread = {}
+        for k, v in pairs(ns.GetStats(it.link) or {}) do
+          if not read[k] then unread[#unread + 1] = tostring(k) .. "=" .. tostring(v) end
+        end
+        table.sort(unread)
         out[#out + 1] = it.name .. "  " .. it.link .. "  " .. ns.StatText(it.stats)
+          .. (#unread > 0 and "  NON LU: " .. table.concat(unread, ", ") or "")
       end
     end
     out[#out + 1] = "derniere enchere a suffixe: " .. tostring(a.lastLink):gsub("|", "||")
