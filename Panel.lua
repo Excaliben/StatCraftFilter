@@ -696,11 +696,6 @@ function ns.TogglePanel()
   end
 end
 
--- Appele par Auction.lua : clic sur le bouton "Filtre" de l'hotel des ventes
-function ns.OpenPanel()
-  if not (f and f:IsShown()) then ns.TogglePanel() end
-end
-
 -- Appele par Auction.lua : onglet change, hotel des ventes ouvert (opened) ou ferme
 function ns.OnAuctionVisibility(opened)
   if opened and not f then Build() end
