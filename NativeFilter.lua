@@ -42,6 +42,7 @@ end
 
 local function Prune(provider)
   if not ns.AnyActive() then return end
+  if ns.InAuction() then return end      -- le filtre en cours est celui de l'hotel des ventes
   -- recolte, peche, secourisme, ou metier decoche dans les options : liste intacte
   if not ns.IsFilteredProfession() then return end
   if not provider or not provider.EnumerateEntireRange then return end

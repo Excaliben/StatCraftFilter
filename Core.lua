@@ -44,8 +44,9 @@ function ns.RecordError(err)
   ns.debugStats.lastError = tostring(err)
 end
 
-function ns.GetStats(itemID)
-  local s = "item:" .. itemID
+-- item : itemID, ou lien complet (objet a suffixe de l'hotel des ventes)
+function ns.GetStats(item)
+  local s = type(item) == "number" and "item:" .. item or item
   if C_Item and C_Item.GetItemStats then return C_Item.GetItemStats(s) end
   return GetItemStats and GetItemStats(s)
 end
@@ -248,9 +249,10 @@ function ns.GetConsumableStats(itemID)
 end
 
 -- Stats d'un objet cree : d'abord les stats d'equipement, sinon le texte "Utiliser :".
+-- link (facultatif) : lien complet, pour les stats d'un suffixe.
 -- Renvoie stats ([cle] = valeur, 0 = valeur inconnue) ou nil, donneesManquantes
-function ns.GetAllStats(itemID)
-  local stats = ns.GetStats(itemID)
+function ns.GetAllStats(itemID, link)
+  local stats = ns.GetStats(link or itemID)
   if not stats then
     -- objet charge mais sans stats d'equipement (certains clients renvoient nil) : on lira le tooltip
     if C_Item and C_Item.IsItemDataCachedByID and C_Item.IsItemDataCachedByID(itemID) then

@@ -114,8 +114,25 @@ local function Debug()
     out[#out + 1] = "stats lues: " .. (stats and ns.StatText(stats) or "aucune") .. "  manquant=" .. tostring(miss)
   end)
   if not okT then out[#out + 1] = "tooltip: erreur " .. tostring(errT); ns.RecordError(errT) end
+  local okA, errA = pcall(function()
+    local a = ns.auction
+    out[#out + 1] = "== HV == achat=" .. tostring(ns.IsAuctionBuyShown()) .. " contexte=" .. tostring(ns.InAuction())
+      .. " resultats=" .. a.total .. " avecStats=" .. #a.items .. " manquants=" .. a.missing
+      .. " suffixeInconnu=" .. a.unknown .. " lecture=" .. tostring(a.scanning)
+    for i = 1, math.min(#a.items, 5) do
+      local it = a.items[i]
+      out[#out + 1] = it.name .. "  " .. it.link .. "  " .. ns.StatText(it.stats)
+    end
+    out[#out + 1] = "derniere enchere a suffixe: " .. tostring(a.lastLink):gsub("|", "||")
+    for _, n in ipairs(a.unknownNames) do out[#out + 1] = "suffixe inconnu: " .. n end
+    local learned = {}
+    for suffix, bonus in pairs(ns.SuffixDefaults()) do learned[#learned + 1] = ("[%d] = \"%s\""):format(suffix, bonus) end
+    table.sort(learned)
+    out[#out + 1] = "suffixes connus: " .. table.concat(learned, ", ")
+  end)
+  if not okA then out[#out + 1] = "HV: erreur " .. tostring(errA); ns.RecordError(errA) end
   local okO, errO = pcall(function()
-    out[#out + 1] = "== Options == autoShow=" .. tostring(ns.Opt("autoShow")) .. " showButton=" .. tostring(ns.Opt("showButton"))
+    out[#out + 1] = "== Options == autoShow=" .. tostring(ns.Opt("autoShow")) .. " showAuction=" .. tostring(ns.Opt("showAuction")) .. " showButton=" .. tostring(ns.Opt("showButton"))
       .. " matchMode=" .. tostring(ns.Opt("matchMode")) .. " rememberFilters=" .. tostring(ns.Opt("rememberFilters"))
       .. " dbVersion=" .. tostring(ns.db and ns.db.version)
     out[#out + 1] = "metier ouvert: " .. tostring(ns.CurrentProfessionKey()) .. " filtre=" .. tostring(ns.IsFilteredProfession())

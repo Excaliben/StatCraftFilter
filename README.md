@@ -20,9 +20,12 @@ qui donnent ces stats.
 - Le panneau s'ouvre à côté de la fenêtre de métiers, à la même hauteur, après la colonne d'onglets.
 - **Mémoire du filtre par métier** (option), métiers activés ou non, ouverture automatique.
 - Bouton « SCF » sur la fenêtre de métiers et bouton de mini-carte déplaçable.
+- **Hôtel des ventes** : après une recherche, le panneau liste les objets trouvés qui ont les stats cochées, triés
+  par valeur, avec leur prix. Un clic lance la recherche de l'objet. Les objets à suffixe (« de l'ours ») sont lus une
+  fois leur suffixe appris : il suffit d'ouvrir une fois un objet qui le porte.
 - Ignoré pour la récolte, la pêche, le secourisme et l'archéologie.
 
-L'addon ne fait qu'afficher et filtrer : il ne lance aucun craft, la création reste un clic du joueur.
+L'addon ne fait qu'afficher et filtrer : il ne lance aucun craft ni achat, tout reste un clic du joueur.
 
 ### Commandes
 - `/scf` : ouvre ou ferme le panneau.
@@ -48,9 +51,12 @@ Tick the stats you want, apply, and Blizzard's list only shows the recipes that 
 - The panel opens next to the profession window, at the same height, past the tab column.
 - **Per-profession filter memory** (option), per-profession on/off, auto-open.
 - "SCF" button on the profession window and a draggable minimap button.
+- **Auction house**: after a search, the panel lists the results that have the ticked stats, sorted by value, with
+  their price. Clicking one searches for that item. Items with a suffix ("of the Bear") are read once their suffix
+  is learned: just open one item that has it.
 - Skipped for gathering, fishing, first aid and archaeology.
 
-The addon only displays and filters: it never crafts anything, crafting stays a player click.
+The addon only displays and filters: it never crafts or buys anything, every action stays a player click.
 
 ### Commands
 - `/scf`: show or hide the panel.

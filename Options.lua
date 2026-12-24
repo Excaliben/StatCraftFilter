@@ -5,6 +5,7 @@ local L = ns.L
 local DB_VERSION = 1
 local DEFAULTS = {
   autoShow = true,          -- panneau ouvert automatiquement avec la fenetre de metiers
+  showAuction = true,       -- panneau ouvert automatiquement a l'hotel des ventes
   showButton = true,        -- petit bouton "SCF" sur la fenetre de metiers
   matchMode = "any",        -- "any" : au moins une stat cochee (OU) ; "all" : toutes (ET)
   rememberFilters = false,  -- filtre memorise par metier (et garde apres /reload)
@@ -22,7 +23,8 @@ local function FillDefaults(db)
   if db.matchMode ~= "any" and db.matchMode ~= "all" then db.matchMode = "any" end
   if type(db.disabledProfessions) ~= "table" then db.disabledProfessions = {} end  -- [id] = true si decoche
   if type(db.knownProfessions) ~= "table" then db.knownProfessions = {} end        -- [id] = nom vu en jeu
-  if type(db.filters) ~= "table" then db.filters = {} end                          -- [id] = { [cle] = true }
+  if type(db.filters) ~= "table" then db.filters = {} end                          -- [id ou "AH"] = { [cle] = true }
+  if type(db.suffixItems) ~= "table" then db.suffixItems = {} end                  -- ["itemID:suffixe"] = bonus (Auction.lua)
 end
 
 -- Chaque changement de structure ajoute une etape ici. v0 -> v1 : creation de la base.
@@ -173,6 +175,7 @@ end
 
 local function RefreshPanel()
   widgets.autoShow:SetChecked(ns.Opt("autoShow") and true or false)
+  widgets.showAuction:SetChecked(ns.Opt("showAuction") and true or false)
   widgets.showButton:SetChecked(ns.Opt("showButton") and true or false)
   widgets.showMinimap:SetChecked(ns.Opt("showMinimap") and true or false)
   widgets.remember:SetChecked(ns.Opt("rememberFilters") and true or false)
@@ -208,8 +211,11 @@ local function BuildPanel()
   local autoShow = NewCheck(panel, L.OPT_AUTOSHOW)
   autoShow:SetPoint("TOPLEFT", h1, "BOTTOMLEFT", -2, -4)
   autoShow:SetScript("OnClick", function(self) ns.SetOpt("autoShow", self:GetChecked() and true or false) end)
+  local showAuction = NewCheck(panel, L.OPT_AUCTION)
+  showAuction:SetPoint("TOPLEFT", autoShow, "BOTTOMLEFT", 0, -2)
+  showAuction:SetScript("OnClick", function(self) ns.SetOpt("showAuction", self:GetChecked() and true or false) end)
   local showButton = NewCheck(panel, L.OPT_BUTTON)
-  showButton:SetPoint("TOPLEFT", autoShow, "BOTTOMLEFT", 0, -2)
+  showButton:SetPoint("TOPLEFT", showAuction, "BOTTOMLEFT", 0, -2)
   showButton:SetScript("OnClick", function(self) ns.SetOpt("showButton", self:GetChecked() and true or false) end)
   local showMinimap = NewCheck(panel, L.OPT_MINIMAP)
   showMinimap:SetPoint("TOPLEFT", showButton, "BOTTOMLEFT", 0, -2)
@@ -234,7 +240,7 @@ local function BuildPanel()
   profNone:Hide()
 
   widgets.autoShow, widgets.showButton, widgets.showMinimap = autoShow, showButton, showMinimap
-  widgets.remember = remember
+  widgets.remember, widgets.showAuction = remember, showAuction
   widgets.profHint, widgets.profNone = profHint, profNone
 end
 
