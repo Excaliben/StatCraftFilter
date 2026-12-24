@@ -243,7 +243,8 @@ end
 function ns.SearchAuction(name)
   local bar = AuctionHouseFrame and AuctionHouseFrame.SearchBar
   if not (bar and bar.SearchBox) then return false end
-  bar.SearchBox:SetText('"' .. name .. '"')
+  -- sans guillemets : la recherche exacte echoue sur certains noms ("Meule a aiguiser")
+  bar.SearchBox:SetText(name)
   local browse = AuctionHouseFrame.BrowseResultsFrame
   if not (browse and browse:IsShown() and bar.StartSearch) then return false end
   ownSearch = true
