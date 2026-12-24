@@ -3,15 +3,17 @@
 ## Notes: Filter your profession recipes and auction house results by stat (Strength, Stamina...).
 ## Notes-frFR: Filtre les recettes de tes metiers et l'hotel des ventes par stat (Force, Endurance...).
 ## Author: Excaliben
-## Version: 0.14.1
+## Version: 0.15.0
 ## IconTexture: Interface\AddOns\StatCraftFilter\Media\icon
 ## SavedVariables: StatCraftFilterDB
+## OptionalDeps: EllesmereUI
 
 Locales.lua
 Core.lua
 Options.lua
 Minimap.lua
 NativeFilter.lua
+Skin.lua
 Panel.lua
 Auction.lua
 Debug.lua

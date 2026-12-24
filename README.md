@@ -28,6 +28,7 @@ qui donnent ces stats.
   par valeur, avec leur prix. Un clic lance la recherche de l'objet. Les objets à suffixe (« de l'ours ») sont
   reconnus automatiquement ; ouvrir un objet confirme ses stats exactes.
 - Noms colorés selon la rareté de l'objet.
+- **EllesmereUI** : s'il est installé, le panneau prend son style (fond, bordure, police, couleur).
 - Ignoré pour la récolte, la pêche, le secourisme et l'archéologie.
 
 L'addon ne fait qu'afficher et filtrer : il ne lance aucun craft ni achat, tout reste un clic du joueur.
@@ -64,6 +65,7 @@ Tick the stats you want, apply, and Blizzard's list only shows the recipes that 
   their price. Clicking one searches for that item. Items with a suffix ("of the Bear") are recognized
   automatically; opening an item confirms its exact stats.
 - Names colored by item rarity.
+- **EllesmereUI**: when installed, the panel takes on its look (background, border, font, color).
 - Skipped for gathering, fishing, first aid and archaeology.
 
 The addon only displays and filters: it never crafts or buys anything, every action stays a player click.

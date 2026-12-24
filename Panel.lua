@@ -37,6 +37,7 @@ local function UpdateList()
       row.stats:SetTextColor(0.53, 1, 0.53)
       for _, t in ipairs({ row.text, row.stats }) do t:SetJustifyH("LEFT"); t:SetWordWrap(false) end
       row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+      ns.SkinRow(row)
       row:SetScript("OnClick", function(self)
         if self.link then
           if not ns.SearchAuction(self.name) then hint:SetText(L.AH_PRESS_SEARCH) end
@@ -349,6 +350,7 @@ local function Build()
   local function Header(text)
     if col == 1 then y = y - ROW; col = 0 end
     local h = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    ns.SkinText(h)
     h:SetPoint("TOPLEFT", 14, y)
     h:SetText(text)
     y = y - 14
@@ -364,6 +366,7 @@ local function Build()
     cb:SetSize(24, 24)
     local fs = cb:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     fs:SetPoint("LEFT", cb, "RIGHT", 2, 0)
+    ns.SkinText(fs, 1, 1, 1)      -- avant la mesure du libelle
     fs:SetText(ns.StatLabel(k))
     local wide = fs:GetStringWidth() > HALF
     if wide and col == 1 then y = y - ROW; col = 0 end
@@ -386,6 +389,7 @@ local function Build()
   -- Mode de filtre : s'applique tout de suite (pas besoin de Valider), memorise dans StatCraftFilterDB
   local modeTitle = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   modeTitle:SetPoint("TOPLEFT", 14, -190 - d)
+  ns.SkinText(modeTitle)
   modeTitle:SetText(L.MODE_TITLE)
   local function NewRadio(yOff, label, value)
     local rb = CreateFrame("CheckButton", nil, box, "UIRadioButtonTemplate")
@@ -397,6 +401,7 @@ local function Build()
     local ex = rb:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     ex:SetPoint("TOPLEFT", fs, "BOTTOMLEFT", 0, -2)
     ex:SetWidth(PANEL_W - 50); ex:SetJustifyH("LEFT"); ex:SetWordWrap(false)
+    ns.SkinText(fs); ns.SkinText(ex)
     rb:SetScript("OnClick", function()
       ns.SetOpt("matchMode", value)    -- Options.lua -> ns.OnOptionsChanged : liste et panneau mis a jour
       local ok, err = pcall(UpdateMode)
@@ -457,6 +462,9 @@ local function Build()
   note:SetPoint("BOTTOMLEFT", 14, 10)
   note:SetWidth(PANEL_W - 28)
   note:SetJustifyH("LEFT")
+  for _, t in ipairs({ status, pendingText, hint, note }) do ns.SkinText(t) end
+  ns.SkinPanel({ frame = f, checks = checks, radios = { modeAny, modeAll }, buttons = { apply, reset }, fold = fold,
+    bar = scroll.ScrollBar or _G.StatCraftFilterScrollScrollBar })
   f.fullHeight = f:GetHeight()
   openY = -300 - d
   f:SetScale(ns.Opt("scale") / 100)
