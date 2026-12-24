@@ -18,12 +18,16 @@ qui donnent ces stats.
   avec leurs stats sous le nom.
 - **Clic sur une recette du panneau** : elle est sélectionnée dans la liste de Blizzard, prête à fabriquer.
 - Le panneau s'ouvre à côté de la fenêtre de métiers, à la même hauteur, après la colonne d'onglets.
-- **Mémoire du filtre par métier** (option), métiers activés ou non, ouverture automatique.
-- Bouton « SCF » sur la fenêtre de métiers et bouton de mini-carte déplaçable.
+- Après « Valider », les cases se replient et laissent la place à la liste ; un clic sur le résumé du filtre les rouvre.
+- Panneau déplaçable (position retenue pour chaque fenêtre) et de taille réglable (80 à 120 %).
+- **Icône dans la barre de titre** des métiers et de l'hôtel des ventes : grise sans filtre, en couleur si un filtre est actif.
+  Clic gauche : panneau ; clic droit : options. Bouton de mini-carte déplaçable.
+- **Options** : pour les métiers et pour l'hôtel des ventes, ouverture automatique, par l'icône seulement, ou désactivé ;
+  métiers activés ou non, mémoire du filtre par métier.
 - **Hôtel des ventes** : après une recherche, le panneau liste les objets trouvés qui ont les stats cochées, triés
   par valeur, avec leur prix. Un clic lance la recherche de l'objet. Les objets à suffixe (« de l'ours ») sont
   reconnus automatiquement ; ouvrir un objet confirme ses stats exactes.
-  Le bouton « Filtre » de l'hôtel des ventes ouvre aussi le panneau.
+  Le bouton « Filtre » de l'hôtel des ventes ouvre aussi le panneau (en mode automatique).
 - Noms colorés selon la rareté de l'objet.
 - Ignoré pour la récolte, la pêche, le secourisme et l'archéologie.
 
@@ -51,12 +55,16 @@ Tick the stats you want, apply, and Blizzard's list only shows the recipes that 
   with their stats shown under the name.
 - **Click a recipe in the panel**: it gets selected in Blizzard's list, ready to craft.
 - The panel opens next to the profession window, at the same height, past the tab column.
-- **Per-profession filter memory** (option), per-profession on/off, auto-open.
-- "SCF" button on the profession window and a draggable minimap button.
+- After "Apply" the stat boxes fold away to leave room for the list; click the filter summary to bring them back.
+- Movable panel (position remembered for each window), adjustable size (80 to 120%).
+- **Title bar icon** on the profession window and the auction house: gray without a filter, colored when one is active.
+  Left-click: panel; right-click: options. Draggable minimap button.
+- **Options**: for professions and for the auction house, open automatically, with the icon only, or disabled;
+  per-profession on/off, per-profession filter memory.
 - **Auction house**: after a search, the panel lists the results that have the ticked stats, sorted by value, with
   their price. Clicking one searches for that item. Items with a suffix ("of the Bear") are recognized
   automatically; opening an item confirms its exact stats.
-  The auction house "Filter" button also opens the panel.
+  The auction house "Filter" button also opens the panel (in automatic mode).
 - Names colored by item rarity.
 - Skipped for gathering, fishing, first aid and archaeology.
 

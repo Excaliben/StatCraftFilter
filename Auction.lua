@@ -266,9 +266,9 @@ local function HookFrames()
       ah[n]:HookScript("OnHide", changed)
     end
   end
-  -- le bouton "Filtre" du jeu ouvre aussi notre panneau ; son menu (niveau, utilisable, rarete) reste intact
+  -- le bouton "Filtre" du jeu ouvre aussi notre panneau (mode automatique) ; son menu (niveau, utilisable, rarete) reste intact
   local filter = ah.SearchBar and ah.SearchBar.FilterButton
-  if filter then filter:HookScript("OnMouseDown", function() ns.OpenPanel() end)
+  if filter then filter:HookScript("OnMouseDown", function() if ns.Opt("auctionMode") == "auto" then ns.OpenPanel() end end)
   else ns.RecordError("bouton Filtre de l'HV introuvable") end
   hooksecurefunc(C_AuctionHouse, "SendBrowseQuery", function() hold = ownSearch end)
   -- favoris et recherche par objets : autres recherches du joueur qui remplissent la meme liste

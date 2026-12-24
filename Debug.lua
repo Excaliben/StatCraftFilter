@@ -40,8 +40,7 @@ end
 local function Debug()
   local out = {}
   out[#out + 1] = "Interface: " .. tostring(select(4, GetBuildInfo()))
-  out[#out + 1] = "Version: " .. tostring(C_AddOns and C_AddOns.GetAddOnMetadata
-    and C_AddOns.GetAddOnMetadata(ADDON, "Version"))
+  out[#out + 1] = "Version: " .. ns.Version()
   out[#out + 1] = "ProfessionsFrame: " .. tostring(ProfessionsFrame)
   out[#out + 1] = "TradeSkillFrame: " .. tostring(TradeSkillFrame)
   out[#out + 1] = "GetFilteredRecipeIDs: " .. tostring(C_TradeSkillUI and C_TradeSkillUI.GetFilteredRecipeIDs)
@@ -151,7 +150,9 @@ local function Debug()
   end)
   if not okA then out[#out + 1] = "HV: erreur " .. tostring(errA); ns.RecordError(errA) end
   local okO, errO = pcall(function()
-    out[#out + 1] = "== Options == autoShow=" .. tostring(ns.Opt("autoShow")) .. " showAuction=" .. tostring(ns.Opt("showAuction")) .. " showButton=" .. tostring(ns.Opt("showButton"))
+    out[#out + 1] = "== Options == profMode=" .. tostring(ns.Opt("profMode")) .. " (ferme=" .. tostring(ns.Opt("profClosed"))
+      .. ") auctionMode=" .. tostring(ns.Opt("auctionMode")) .. " (ferme=" .. tostring(ns.Opt("auctionClosed"))
+      .. ") foldOnApply=" .. tostring(ns.Opt("foldOnApply")) .. " scale=" .. tostring(ns.Opt("scale"))
       .. " matchMode=" .. tostring(ns.Opt("matchMode")) .. " rememberFilters=" .. tostring(ns.Opt("rememberFilters"))
       .. " dbVersion=" .. tostring(ns.db and ns.db.version)
     out[#out + 1] = "metier ouvert: " .. tostring(ns.CurrentProfessionKey()) .. " filtre=" .. tostring(ns.IsFilteredProfession())

@@ -7,7 +7,9 @@ local PANEL_W, LIST_W = 340, 300
 local MAX_ROWS = 200        -- shortcut: 200 lignes au plus a l'hotel des ventes, passer a une ScrollBox s'il en faut plus
 local results, rows = {}, {}
 local retries = 0
-local f, scroll, content, hint, status, pendingText, note
+local f, box, fold, scroll, content, hint, status, pendingText, note
+local folded = false        -- cases repliees : il ne reste que le resume du filtre et la liste
+local openY = -300          -- position du resume quand les cases sont depliees (calculee par Build)
 local context = "prof"      -- fenetre a laquelle sert le panneau : "prof" (metiers) ou "ah" (hotel des ventes)
 local checks = {}          -- [cle de stat] = case a cocher
 local modeAny, modeAll, modeAnyEx, modeAllEx   -- choix "au moins une stat" / "toutes les stats"
@@ -178,17 +180,45 @@ local function UpdateMode()
   modeAllEx:SetText(L.MODE_ALL_EX:format(allText))
 end
 
+local function FilterText()
+  return ns.AnyActive() and L.STATUS_ACTIVE:format(ns.ActiveNames()) or L.STATUS_NONE
+end
+
+-- Le resume, le compteur et la liste remontent sous le titre quand les cases sont repliees
+local function SetFolded(value)
+  folded = value and true or false
+  if not fold then return end
+  local y = folded and -28 or openY
+  box:SetShown(not folded)
+  fold.icon:SetTexture(folded and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up")
+  fold:SetPoint("TOPLEFT", 14, y)
+  pendingText:SetPoint("TOPLEFT", 14, y - 18)
+  hint:SetPoint("TOPLEFT", 14, y - 34)
+  scroll:SetPoint("TOPLEFT", 10, y - 50)
+end
+
+-- Apres Valider ou le chargement d'un filtre ; sans filtre, les cases restent visibles
+local function AutoFold()
+  SetFolded(ns.Opt("foldOnApply") and ns.AnyActive())
+end
+
+-- Icone de chaque fenetre (metiers, hotel des ventes) : grise sans filtre, en couleur si un filtre est actif
+local icons = {}            -- [contexte] = bouton
+local function PaintIcons()
+  local active = ns.AnyActive()
+  for _, b in pairs(icons) do
+    b.icon:SetDesaturated(not active)
+    b.icon:SetAlpha(active and 1 or 0.7)
+  end
+end
+
 -- Ligne d'etat : filtre applique + avertissement si les cases ne correspondent plus
 local function UpdateStatus()
   UpdateMode()
+  PaintIcons()
   if not status then return end
-  if ns.AnyActive() then
-    status:SetText(L.STATUS_ACTIVE:format(ns.ActiveNames()))
-    status:SetTextColor(0.4, 1, 0.4)
-  else
-    status:SetText(L.STATUS_NONE)
-    status:SetTextColor(0.8, 0.8, 0.8)
-  end
+  status:SetText(FilterText())
+  if ns.AnyActive() then status:SetTextColor(0.4, 1, 0.4) else status:SetTextColor(0.8, 0.8, 0.8) end
   pendingText:SetShown(ns.IsPending())
 end
 
@@ -202,10 +232,19 @@ end
 
 -- Option "memoriser le filtre de chaque metier" : metier dont le filtre est charge
 local loadedKey
--- ouvert a la main (/scf ou bouton SCF) : reste ouvert meme si l'ouverture auto est desactivee
+-- ouvert a la main (/scf ou icone) : reste ouvert meme en mode "icone seulement"
 local manualOpen = false
--- ferme par le joueur a l'hotel des ventes : pas de reouverture automatique avant la prochaine visite
-local dismissed = false
+
+-- vrai si le panneau accompagne une fenetre du jeu (faux pour /scf sans fenetre ouverte)
+local function HasWindow()
+  return context == "ah" or (ProfessionsFrame and ProfessionsFrame:IsShown()) or false
+end
+
+-- Le joueur ouvre ou ferme le panneau : retenu pour cette fenetre, meme apres /reload
+local function SetUserClosed(closed)
+  manualOpen = not closed
+  if ns.db and HasWindow() then ns.db[context == "ah" and "auctionClosed" or "profClosed"] = closed end
+end
 
 local function SaveCurrentFilter()
   local key = context == "ah" and "AH" or context == "prof" and loadedKey
@@ -219,9 +258,9 @@ end
 
 function ns.InAuction() return context == "ah" end
 
--- Fenetre servie par le panneau : les metiers sont prioritaires si les deux sont ouvertes
+-- Fenetre servie par le panneau : les metiers sont prioritaires si les deux sont ouvertes (sauf desactives)
 local function CurrentContext()
-  if ProfessionsFrame and ProfessionsFrame:IsShown() then return "prof" end
+  if ProfessionsFrame and ProfessionsFrame:IsShown() and ns.Opt("profMode") ~= "off" then return "prof" end
   if AuctionHouseFrame and AuctionHouseFrame:IsShown() then return "ah" end
   return "prof"
 end
@@ -251,6 +290,7 @@ local function SyncContext()
     ns.ClearSelection()
   end
   SyncChecks()
+  AutoFold()
   retries = 0
   if f then f:Hide() end      -- reaffiche et reancre par UpdateVisibility
   if new == "prof" and ProfessionsFrame and ProfessionsFrame:IsShown() then ns.ApplyNative() end
@@ -265,6 +305,7 @@ end
 local function OnApply()
   ns.ApplySelection()
   SaveCurrentFilter()
+  AutoFold()
   retries = 0
   SafeRefresh()
   if context == "prof" then ns.ApplyNative() end
@@ -279,26 +320,35 @@ local function OnReset()
   if context == "prof" then ns.ApplyNative() end
 end
 
+local SavePosition          -- definie plus bas, avec Anchor
 local function Build()
   f = CreateFrame("Frame", "StatCraftFilterFrame", UIParent, "BasicFrameTemplateWithInset")
   f:SetSize(PANEL_W, 618)   -- hauteur : celle de la fenetre de metiers quand elle est ouverte (Anchor)
   f:SetFrameStrata("HIGH")
   f:SetMovable(true); f:EnableMouse(true)
   f:RegisterForDrag("LeftButton")
-  f:SetScript("OnDragStart", f.StartMoving)
-  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  f:SetScript("OnDragStart", function(self)
+    self:SetHeight(self:GetHeight())      -- ancre en haut et en bas : garder la hauteur visible en se detachant
+    self:StartMoving()
+  end)
+  f:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    SavePosition()
+  end)
   f.TitleText:SetText("Stat Craft Filter")
-  -- fermeture par le X : le panneau ne doit pas se rouvrir tout seul si l'ouverture auto est desactivee
-  if f.CloseButton then f.CloseButton:HookScript("OnClick", function() manualOpen = false; dismissed = context == "ah" end) end
+  -- fermeture par le X : le panneau reste ferme pour cette fenetre jusqu'a ce que le joueur le rouvre
+  if f.CloseButton then f.CloseButton:HookScript("OnClick", function() SetUserClosed(true) end) end
   f:Hide()
 
   -- deux groupes (principales / bonus de combat), 2 colonnes ; un libelle trop large pour une
   -- demi-colonne prend toute la ligne (mesure en jeu : marche en FR comme en EN)
+  box = CreateFrame("Frame", nil, f)     -- tout ce qui se replie
+  box:SetAllPoints()
   local ROW, HALF, COL_W = 24, 132, 160
   local y, col = -28, 0
   local function Header(text)
     if col == 1 then y = y - ROW; col = 0 end
-    local h = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local h = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     h:SetPoint("TOPLEFT", 14, y)
     h:SetText(text)
     y = y - 14
@@ -310,7 +360,7 @@ local function Build()
       y = y - 4
       Header(L.SECTION_COMBAT)
     end
-    local cb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    local cb = CreateFrame("CheckButton", nil, box, "UICheckButtonTemplate")
     cb:SetSize(24, 24)
     local fs = cb:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     fs:SetPoint("LEFT", cb, "RIGHT", 2, 0)
@@ -334,11 +384,11 @@ local function Build()
   f:SetHeight(618 + d)
 
   -- Mode de filtre : s'applique tout de suite (pas besoin de Valider), memorise dans StatCraftFilterDB
-  local modeTitle = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  local modeTitle = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   modeTitle:SetPoint("TOPLEFT", 14, -190 - d)
   modeTitle:SetText(L.MODE_TITLE)
   local function NewRadio(yOff, label, value)
-    local rb = CreateFrame("CheckButton", nil, f, "UIRadioButtonTemplate")
+    local rb = CreateFrame("CheckButton", nil, box, "UIRadioButtonTemplate")
     rb:SetPoint("TOPLEFT", 16, yOff)
     rb:SetHitRectInsets(0, -(PANEL_W - 50), -2, -14)   -- le texte et l'exemple sont cliquables aussi
     local fs = rb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -357,35 +407,47 @@ local function Build()
   modeAny, modeAnyEx = NewRadio(-206 - d, L.MODE_ANY, "any")
   modeAll, modeAllEx = NewRadio(-238 - d, L.MODE_ALL, "all")
 
-  local apply = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  local apply = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
   apply:SetSize(110, 22)
   apply:SetPoint("TOPLEFT", 12, -272 - d)
   apply:SetText(L.BTN_APPLY)
   apply:SetScript("OnClick", OnApply)
 
-  local reset = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  local reset = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
   reset:SetSize(110, 22)
   reset:SetPoint("LEFT", apply, "RIGHT", 8, 0)
   reset:SetText(L.BTN_RESET)
   reset:SetScript("OnClick", OnReset)
 
-  status = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  status:SetPoint("TOPLEFT", 14, -302 - d)
-  status:SetPoint("RIGHT", -14, 0)
+  -- resume du filtre : toujours visible, un clic replie ou deplie les cases
+  fold = CreateFrame("Button", nil, f)
+  fold:SetSize(PANEL_W - 28, 18)
+  fold.icon = fold:CreateTexture(nil, "ARTWORK")
+  fold.icon:SetSize(14, 14); fold.icon:SetPoint("LEFT", 0, 0)
+  fold:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+  fold:SetScript("OnClick", function() SetFolded(not folded) end)
+  fold:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+    GameTooltip:SetText("Stat Craft Filter")
+    GameTooltip:AddLine(FilterText(), 1, 1, 1, true)     -- en entier : la ligne coupe les longs filtres
+    GameTooltip:AddLine(L.FOLD_TIP, 0.7, 0.7, 0.7)
+    GameTooltip:Show()
+  end)
+  fold:SetScript("OnLeave", GameTooltip_Hide)
+  status = fold:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  status:SetPoint("LEFT", fold.icon, "RIGHT", 4, 0)
+  status:SetPoint("RIGHT", 0, 0)
   status:SetJustifyH("LEFT")
   status:SetWordWrap(false)
 
   pendingText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  pendingText:SetPoint("TOPLEFT", 14, -318 - d)
   pendingText:SetTextColor(1, 0.6, 0.2)
   pendingText:SetText(L.STATUS_PENDING)
   pendingText:Hide()
 
   hint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  hint:SetPoint("TOPLEFT", 14, -334 - d)
 
   scroll = CreateFrame("ScrollFrame", "StatCraftFilterScroll", f, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", 10, -350 - d)
   scroll:SetPoint("BOTTOMRIGHT", -30, 10)
   content = CreateFrame("Frame", nil, scroll)
   content:SetSize(LIST_W, 1)
@@ -396,6 +458,9 @@ local function Build()
   note:SetWidth(PANEL_W - 28)
   note:SetJustifyH("LEFT")
   f.fullHeight = f:GetHeight()
+  openY = -300 - d
+  f:SetScale(ns.Opt("scale") / 100)
+  AutoFold()
 end
 
 -- Les onglets a icones debordent a droite de ProfessionsFrame : on se place apres eux.
@@ -427,18 +492,33 @@ local function TabsOffset(pf, fallback)
   return math.ceil(best) + 4, bestName
 end
 
+-- Position choisie par le joueur, une par fenetre (en pixels d'ecran : valable a toute taille du panneau)
+local function PositionKey()
+  return HasWindow() and (context == "ah" and "auctionPos" or "profPos") or nil
+end
+
 local function Anchor()
   f:ClearAllPoints()
   f:SetHeight(f.fullHeight)
-  f:SetClampedToScreen(context == "ah")
-  if context == "ah" then
+  local key = PositionKey()
+  local pos = key and ns.db and ns.db[key]
+  local scale = f:GetEffectiveScale()
+  f:SetClampedToScreen(context == "ah" or pos ~= nil)
+  if type(pos) == "table" and pos.x and pos.y then
+    if context == "prof" then
+      f:SetHeight(ProfessionsFrame:GetHeight() * ProfessionsFrame:GetEffectiveScale() / scale)
+    end
+    ns.debugStats.anchor = "position du joueur"
+    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", pos.x / scale, pos.y / scale)
+  elseif context == "ah" then
     -- fenetre trop basse pour les cases + la liste : le panneau garde sa hauteur et depasse en bas
     local x, src = TabsOffset(AuctionHouseFrame, 4)
     ns.debugStats.anchor = "HV " .. x .. " px, " .. src
-    f:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", x, 0)
+    f:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", x * AuctionHouseFrame:GetEffectiveScale() / scale, 0)
   elseif ProfessionsFrame and ProfessionsFrame:IsShown() then
     local x, src = TabsOffset(ProfessionsFrame, TAB_FALLBACK)
     ns.debugStats.anchor = x .. " px, " .. src
+    x = x * ProfessionsFrame:GetEffectiveScale() / scale
     f:SetPoint("TOPLEFT", ProfessionsFrame, "TOPRIGHT", x, 0)
     f:SetPoint("BOTTOMLEFT", ProfessionsFrame, "BOTTOMRIGHT", x, 0)   -- meme hauteur que la fenetre de metiers
   elseif TradeSkillFrame and TradeSkillFrame:IsShown() then
@@ -448,11 +528,26 @@ local function Anchor()
   end
 end
 
+function SavePosition()
+  local key, left, top = PositionKey(), f:GetLeft(), f:GetTop()
+  if not (key and ns.db and left and top and f:IsShown()) then return end
+  local scale = f:GetEffectiveScale()
+  ns.db[key] = { x = left * scale, y = top * scale }
+  Anchor()
+end
+
+-- Bouton des options : le panneau revient a droite de sa fenetre
+function ns.ResetPosition()
+  if ns.db then ns.db.profPos, ns.db.auctionPos = nil, nil end
+  if f and f:IsShown() then Anchor() end
+end
+
 -- Le panneau n'a de sens que sur l'onglet des recettes d'un metier de fabrication
 -- (pas en recolte, peche, secourisme, ni sur les onglets Specialisations / Commandes,
 -- ni pour un metier decoche dans les options)
 local function CanShow()
-  if context == "ah" then return ns.IsAuctionBuyShown() end
+  if context == "ah" then return ns.Opt("auctionMode") ~= "off" and ns.IsAuctionBuyShown() end
+  if ns.Opt("profMode") == "off" then return false end
   if not ProfessionsFrame then return TradeSkillFrame and TradeSkillFrame:IsShown() or false end
   if not ProfessionsFrame:IsShown() then return false end
   local cp = ProfessionsFrame.CraftingPage
@@ -460,42 +555,56 @@ local function CanShow()
   return ns.IsFilteredProfession()
 end
 
--- Petit bouton "SCF" sur la fenetre de metiers (notre propre cadre, enfant de ProfessionsFrame)
-local toggleBtn
-local function UpdateButton(canShow)
-  if not ProfessionsFrame then return end
-  if not toggleBtn then
-    toggleBtn = CreateFrame("Button", nil, ProfessionsFrame, "UIPanelButtonTemplate")
-    toggleBtn:SetSize(44, 20)
-    toggleBtn:SetText("SCF")
-    local ref = ProfessionsFrame.MaximizeMinimize or ProfessionsFrame.CloseButton
-    if ref then
-      toggleBtn:SetPoint("RIGHT", ref, "LEFT", -4, 0)
-    else
-      toggleBtn:SetPoint("TOPRIGHT", ProfessionsFrame, "TOPRIGHT", -60, -2)
-    end
-    toggleBtn:SetFrameLevel(ProfessionsFrame:GetFrameLevel() + 10)
-    toggleBtn:SetScript("OnClick", function() ns.TogglePanel() end)
-    toggleBtn:SetScript("OnEnter", function(self)
+-- Icone dans la barre de titre de la fenetre, a gauche de ses boutons (notre propre cadre)
+local function UpdateIcon(ctx, host, ref, shown)
+  if not host then return end
+  local b = icons[ctx]
+  if not b then
+    if not shown then return end
+    b = CreateFrame("Button", nil, host)
+    b:SetSize(20, 20)
+    if ref then b:SetPoint("RIGHT", ref, "LEFT", -4, 0) else b:SetPoint("TOPRIGHT", host, "TOPRIGHT", -60, -2) end
+    b:SetFrameLevel(host:GetFrameLevel() + 10)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetAllPoints()
+    b.icon:SetTexture("Interface\\AddOns\\StatCraftFilter\\Media\\minimap")
+    b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:SetScript("OnClick", function(_, button)
+      if button == "RightButton" then ns.OpenOptions() else ns.TogglePanel() end
+    end)
+    b:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-      GameTooltip:SetText(L.BTN_TOGGLE_TIP)
+      GameTooltip:SetText("Stat Craft Filter")
+      GameTooltip:AddLine(FilterText(), 1, 1, 1, true)
+      GameTooltip:AddLine(L.ICON_TIP_LEFT, 0.7, 0.7, 0.7)
+      GameTooltip:AddLine(L.ICON_TIP_RIGHT, 0.7, 0.7, 0.7)
       GameTooltip:Show()
     end)
-    toggleBtn:SetScript("OnLeave", GameTooltip_Hide)
+    b:SetScript("OnLeave", GameTooltip_Hide)
+    icons[ctx] = b
   end
-  toggleBtn:SetShown(ns.Opt("showButton") and canShow and true or false)
+  b:SetShown(shown and true or false)
 end
 
--- Affiche ou masque le panneau (et le bouton) selon la fenetre de metiers (erreurs tracees)
+local function UpdateIcons(can)
+  local pf, ah = ProfessionsFrame, AuctionHouseFrame
+  UpdateIcon("prof", pf, pf and (pf.MaximizeMinimize or pf.CloseButton), can and context == "prof")
+  UpdateIcon("ah", ah, ah and ah.CloseButton, can and context == "ah")
+  PaintIcons()
+end
+
+-- Affiche ou masque le panneau (et l'icone) selon la fenetre de metiers (erreurs tracees)
 local function UpdateVisibility()
   if not f then return end
   SafeSyncContext()
   local ok, can = pcall(CanShow)
   if not ok then ns.RecordError(can); return end
-  local okB, errB = pcall(UpdateButton, can and context == "prof")
+  local okB, errB = pcall(UpdateIcons, can)
   if not okB then ns.RecordError(errB) end
   local auto
-  if context == "ah" then auto = ns.Opt("showAuction") and not dismissed else auto = ns.Opt("autoShow") end
+  if context == "ah" then auto = ns.Opt("auctionMode") == "auto" and not ns.Opt("auctionClosed")
+  else auto = ns.Opt("profMode") == "auto" and not ns.Opt("profClosed") end
   if can and (auto or manualOpen) then
     if not f:IsShown() then Anchor(); f:Show(); SafeRefresh() end
   elseif f:IsShown() then
@@ -515,6 +624,7 @@ local function OnProfessionMaybeChanged()
   loadedKey = key
   ns.LoadFilterFor(key)
   SyncChecks()
+  AutoFold()
   retries = 0
   SafeRefresh()
   ns.ApplyNative()
@@ -535,10 +645,20 @@ function ns.OnOptionsChanged(key)
     loadedKey = ns.Opt("rememberFilters") and open and ns.CurrentProfessionKey() or nil
     SaveCurrentFilter()
   end
+  if key == "profMode" or key == "auctionMode" then
+    -- choisir "Automatique" doit rouvrir un panneau ferme auparavant
+    if ns.db then ns.db[key == "profMode" and "profClosed" or "auctionClosed"] = false end
+    manualOpen = false
+  end
   if not f then return end
+  if key == "foldOnApply" then AutoFold() end
+  if key == "scale" then
+    f:SetScale(ns.Opt("scale") / 100)
+    if f:IsShown() then Anchor() end
+  end
   UpdateVisibility()
   if context == "ah" and key == "matchMode" then SafeRefresh() end
-  if open and (key == "matchMode" or key == "disabledProfessions") then
+  if open and (key == "profMode" or key == "matchMode" or key == "disabledProfessions") then
     retries = 0
     SafeRefresh()
     ns.ApplyNative()
@@ -561,14 +681,17 @@ function ns.TogglePanel()
   if not f then Build() end
   SafeSyncContext()
   if f:IsShown() then
-    manualOpen, dismissed = false, context == "ah"
+    SetUserClosed(true)
     f:Hide()
   else
     -- fenetre de metiers ouverte sur un metier exclu ou decoche : pas de panneau
     local ok, can = pcall(CanShow)
     if not ok then ns.RecordError(can) end
-    if (context == "ah" or ProfessionsFrame and ProfessionsFrame:IsShown()) and not (ok and can) then return end
-    manualOpen, dismissed = true, false
+    if HasWindow() and not (ok and can) then
+      if ns.Opt(context == "ah" and "auctionMode" or "profMode") == "off" then print(L.DISABLED_HERE) end
+      return
+    end
+    SetUserClosed(false)
     Anchor(); f:Show(); SafeRefresh()
   end
 end
@@ -580,10 +703,7 @@ end
 
 -- Appele par Auction.lua : onglet change, hotel des ventes ouvert (opened) ou ferme
 function ns.OnAuctionVisibility(opened)
-  if opened then
-    dismissed = false
-    if not f then Build() end
-  end
+  if opened and not f then Build() end
   UpdateVisibility()
 end
 
