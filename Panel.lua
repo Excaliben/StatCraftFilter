@@ -321,7 +321,7 @@ local function OnReset()
   if context == "prof" then ns.ApplyNative() end
 end
 
-local SavePosition          -- definie plus bas, avec Anchor
+local SavePosition, WatchLists          -- definies plus bas, avec Anchor
 local function Build()
   f = CreateFrame("Frame", "StatCraftFilterFrame", UIParent, "BasicFrameTemplateWithInset")
   f:SetSize(PANEL_W, 618)   -- hauteur : celle de la fenetre de metiers quand elle est ouverte (Anchor)
@@ -339,6 +339,7 @@ local function Build()
   f.TitleText:SetText("Stat Craft Filter")
   -- fermeture par le X : le panneau reste ferme pour cette fenetre jusqu'a ce que le joueur le rouvre
   if f.CloseButton then f.CloseButton:HookScript("OnClick", function() SetUserClosed(true) end) end
+  if EllesmereUI then f:SetScript("OnUpdate", function(_, elapsed) WatchLists(elapsed) end) end
   f:Hide()
 
   -- deux groupes (principales / bonus de combat), 2 colonnes ; un libelle trop large pour une
@@ -505,7 +506,45 @@ local function PositionKey()
   return HasWindow() and (context == "ah" and "auctionPos" or "profPos") or nil
 end
 
+-- Listes qu'EllesmereUI ouvre a droite des metiers ("Unlearned", "Most profitable") : bords gauche, droit, haut et bas
+-- en pixels d'ecran, nil si aucune. Elles n'ont pas de nom : on les reconnait a leur place, au-dela des onglets.
+local function SideLists()
+  local pf = ProfessionsFrame
+  local cp = pf and pf.CraftingPage
+  if not (EllesmereUI and context == "prof" and cp and cp:IsVisible() and pf:GetRight()) then return end
+  local unit = pf:GetEffectiveScale()
+  local edge = pf:GetRight() * unit
+  local left, right, top, bottom
+  for _, c in ipairs({ cp:GetChildren() }) do
+    if c ~= cp.CraftingOutputLog and not c:IsForbidden() and c:IsShown() and c:GetLeft() then
+      local k = c:GetEffectiveScale()
+      local l, r = c:GetLeft() * k, c:GetRight() * k
+      if l >= edge and l < edge + 200 * unit and r > edge + TAB_MAX * unit then
+        local t, b = c:GetTop() * k, c:GetBottom() * k
+        left, right = math.min(left or l, l), math.max(right or r, r)
+        top, bottom = math.max(top or t, t), math.min(bottom or b, b)
+      end
+    end
+  end
+  return left, right, top, bottom
+end
+
+-- Bord gauche du panneau (pixels) : apres les listes si elles le touchent, sinon celui demande
+local listEdge              -- bord droit des listes au dernier placement (WatchLists)
+local function AvoidLists(x, y, scale)
+  local ok, left, right, top, bottom = pcall(SideLists)
+  if not ok then ns.RecordError(left); return x end
+  listEdge = right
+  if right and x < right and x + PANEL_W * scale > left and y > bottom and y - f:GetHeight() * scale < top then
+    f:SetClampedToScreen(true)      -- ecran trop etroit : contre le bord plutot que dehors
+    ns.debugStats.anchor = ns.debugStats.anchor .. ", apres les listes d'EllesmereUI"
+    return right + 4 * scale
+  end
+  return x
+end
+
 local function Anchor()
+  listEdge = nil
   f:ClearAllPoints()
   f:SetHeight(f.fullHeight)
   local key = PositionKey()
@@ -517,7 +556,7 @@ local function Anchor()
       f:SetHeight(ProfessionsFrame:GetHeight() * ProfessionsFrame:GetEffectiveScale() / scale)
     end
     ns.debugStats.anchor = "position du joueur"
-    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", pos.x / scale, pos.y / scale)
+    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", AvoidLists(pos.x, pos.y, scale) / scale, pos.y / scale)
   elseif context == "ah" then
     -- fenetre trop basse pour les cases + la liste : le panneau garde sa hauteur et depasse en bas
     local x, src = TabsOffset(AuctionHouseFrame, 4)
@@ -526,7 +565,10 @@ local function Anchor()
   elseif ProfessionsFrame and ProfessionsFrame:IsShown() then
     local x, src = TabsOffset(ProfessionsFrame, TAB_FALLBACK)
     ns.debugStats.anchor = x .. " px, " .. src
-    x = x * ProfessionsFrame:GetEffectiveScale() / scale
+    local unit, edge, top = ProfessionsFrame:GetEffectiveScale(), ProfessionsFrame:GetRight(), ProfessionsFrame:GetTop()
+    x = x * unit
+    if edge and top then x = AvoidLists(edge * unit + x, top * unit, scale) - edge * unit end
+    x = x / scale
     f:SetPoint("TOPLEFT", ProfessionsFrame, "TOPRIGHT", x, 0)
     f:SetPoint("BOTTOMLEFT", ProfessionsFrame, "BOTTOMRIGHT", x, 0)   -- meme hauteur que la fenetre de metiers
   elseif TradeSkillFrame and TradeSkillFrame:IsShown() then
@@ -534,6 +576,19 @@ local function Anchor()
   else
     f:SetPoint("CENTER", 300, 0)
   end
+end
+
+-- Rien ne previent de l'ouverture de ces listes : on regarde 10 fois par seconde, panneau affiche seulement
+local wait = 0
+function WatchLists(elapsed)
+  wait = wait + elapsed
+  if wait < 0.1 then return end
+  wait = 0
+  local ok, err = pcall(function()
+    local _, right = SideLists()
+    if right ~= listEdge then Anchor() end
+  end)
+  if not ok then ns.RecordError(err) end
 end
 
 function SavePosition()
