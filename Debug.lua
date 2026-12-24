@@ -119,16 +119,25 @@ local function Debug()
     out[#out + 1] = "== HV == achat=" .. tostring(ns.IsAuctionBuyShown()) .. " contexte=" .. tostring(ns.InAuction())
       .. " resultats=" .. a.total .. " avecStats=" .. #a.items .. " manquants=" .. a.missing
       .. " suffixeInconnu=" .. a.unknown .. " lecture=" .. tostring(a.scanning)
-    for i = 1, math.min(#a.items, 5) do
-      local it = a.items[i]
-      out[#out + 1] = it.name .. "  " .. it.link .. "  " .. ns.StatText(it.stats)
+    -- un exemple par suffixe
+    local shown = {}
+    for _, it in ipairs(a.items) do
+      local bonus = it.link:match("^item:%d+(.*)")
+      if not shown[bonus] then
+        shown[bonus] = true
+        out[#out + 1] = it.name .. "  " .. it.link .. "  " .. ns.StatText(it.stats)
+      end
     end
     out[#out + 1] = "derniere enchere a suffixe: " .. tostring(a.lastLink):gsub("|", "||")
     for _, n in ipairs(a.unknownNames) do out[#out + 1] = "suffixe inconnu: " .. n end
     local learned = {}
     for suffix, bonus in pairs(ns.SuffixDefaults()) do learned[#learned + 1] = ("[%d] = \"%s\""):format(suffix, bonus) end
     table.sort(learned)
-    out[#out + 1] = "suffixes connus: " .. table.concat(learned, ", ")
+    out[#out + 1] = "suffixes appris: " .. table.concat(learned, ", ")
+    local byName = {}
+    for suffix, bonus in pairs(ns.suffixByName) do byName[#byName + 1] = suffix .. "=" .. tostring(bonus) end
+    table.sort(byName)
+    out[#out + 1] = "suffixes par nom: " .. table.concat(byName, ", ")
   end)
   if not okA then out[#out + 1] = "HV: erreur " .. tostring(errA); ns.RecordError(errA) end
   local okO, errO = pcall(function()

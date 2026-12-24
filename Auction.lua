@@ -3,9 +3,12 @@
 local ADDON, ns = ...
 
 -- Suffixes ("de l'ours") : l'HV donne l'ID du nom du suffixe, alors qu'un lien d'objet veut la liste de
--- bonus. On apprend la correspondance sur les encheres ouvertes par le joueur (db.suffixItems).
--- Valeur = fin du lien, "nombre de bonus:bonus...". Table de depart, a completer avec /scf debug.
-local SUFFIX_BONUS = { [14302] = "1:12722" }
+-- bonus. On cherche le bonus qui redonne le meme nom d'objet ; une enchere ouverte par le joueur donne le
+-- vrai bonus de cet objet et l'emporte (db.suffixItems). Valeur = fin du lien, "nombre de bonus:bonus...".
+-- shortcut: un meme nom peut avoir d'autres bonus sur quelques objets (environ 3 %), dont les stats seront
+-- fausses tant que l'objet n'a pas ete ouvert ; prevoir des exceptions par objet si cela gene.
+ns.suffixByName = {}       -- [suffixe] = bonus, false = aucun bonus trouve
+local BONUS_RANGES = { { 12718, 12761 }, { 12600, 13800 } }   -- les plus courants d'abord
 
 local CLASSES = { [0] = true, [2] = true, [4] = true, [8] = true }  -- consommable, arme, armure, amelioration
 local BATCH = 50           -- objets lus par image, pour ne pas figer le jeu
@@ -36,23 +39,51 @@ function ns.SuffixDefaults()
     end
   end
   suffixDefault = {}
-  for suffix, bonus in pairs(SUFFIX_BONUS) do suffixDefault[suffix] = bonus end
   for suffix, byBonus in pairs(counts) do
-    local best = suffixDefault[suffix]
+    local best
     for bonus, n in pairs(byBonus) do
-      if not best or n > (byBonus[best] or 0) then best = bonus end
+      if not best or n > byBonus[best] then best = bonus end
     end
     suffixDefault[suffix] = best
   end
   return suffixDefault
 end
 
--- Lien d'un resultat de l'HV, ou nil si son suffixe n'est pas encore appris
+-- Nom complet d'un resultat de l'HV, avec son suffixe
+local function KeyName(key)
+  local tip = C_TooltipInfo and C_TooltipInfo.GetItemKey
+    and C_TooltipInfo.GetItemKey(key.itemID, key.itemLevel, key.itemSuffix)
+  local line = tip and tip.lines and tip.lines[1]
+  return line and line.leftText
+end
+
+local searches = 0         -- recherches de bonus faites : Step n'en fait qu'une par image
+
+-- Bonus qui donne a l'objet le meme nom que l'HV, ou nil. L'objet doit etre charge. Une recherche par suffixe.
+local function BonusByName(key)
+  local known = ns.suffixByName[key.itemSuffix]
+  if known ~= nil then return known or nil end
+  local name = KeyName(key)
+  local base = C_Item.GetItemInfo(key.itemID)
+  if not name or not base or name == base then return nil end   -- nom pas encore charge : on reessaiera
+  searches = searches + 1
+  for _, range in ipairs(BONUS_RANGES) do
+    for b = range[1], range[2] do
+      if C_Item.GetItemInfo("item:" .. key.itemID .. "::::::::::::1:" .. b) == name then
+        ns.suffixByName[key.itemSuffix] = "1:" .. b
+        return "1:" .. b
+      end
+    end
+  end
+  ns.suffixByName[key.itemSuffix] = false
+end
+
+-- Lien d'un resultat de l'HV, ou nil si le bonus de son suffixe reste inconnu
 function ns.AuctionLink(itemKey)
   local id, suffix = itemKey.itemID, itemKey.itemSuffix or 0
   if suffix == 0 then return "item:" .. id end
   local learned = ns.db and ns.db.suffixItems[id .. ":" .. suffix]
-  local bonus = learned or ns.SuffixDefaults()[suffix]
+  local bonus = learned or BonusByName(itemKey) or ns.SuffixDefaults()[suffix]
   return bonus and ("item:" .. id .. "::::::::::::" .. bonus) or nil
 end
 
@@ -101,9 +132,10 @@ local function ReadRow(r)
   if not id or (r.minPrice or 0) <= 0 then return nil end   -- plus aucune enchere disponible
   local _, _, _, _, _, classID = C_Item.GetItemInfoInstant(id)
   if not CLASSES[classID] then return nil end
+  -- GetItemInfo demande lui-meme l'objet au serveur s'il n'est pas charge
+  if not C_Item.GetItemInfo(id) then return nil, "missing" end
   local link = ns.AuctionLink(key)
   if not link then return nil, "unknown" end
-  -- GetItemInfo demande lui-meme l'objet au serveur s'il n'est pas charge
   local name, _, _, _, _, _, _, _, _, icon = C_Item.GetItemInfo(link)
   if not name then return nil, "missing" end
   local stats = statsCache[link]
@@ -115,13 +147,6 @@ local function ReadRow(r)
     statsCache[link] = stats
   end
   return { itemID = id, link = link, name = name, icon = icon, stats = stats, price = r.minPrice }
-end
-
-local function UnknownName(key)
-  local tip = C_TooltipInfo and C_TooltipInfo.GetItemKey
-    and C_TooltipInfo.GetItemKey(key.itemID, key.itemLevel, key.itemSuffix)
-  local line = tip and tip.lines and tip.lines[1]
-  return line and line.leftText
 end
 
 local function Scan()
@@ -151,6 +176,7 @@ local function Scan()
 
   local function Step()
     if id ~= scanID then return end
+    local before = searches
     for _ = 1, BATCH do
       i = i + 1
       local r = list[i]
@@ -168,9 +194,10 @@ local function Scan()
         local suffix = r.itemKey.itemSuffix
         if not seen[suffix] then
           seen[suffix] = true
-          names[#names + 1] = UnknownName(r.itemKey)
+          names[#names + 1] = KeyName(r.itemKey)
         end
       end
+      if searches ~= before then break end
     end
     C_Timer.After(0, function()
       local ok, err = pcall(Step)
@@ -250,6 +277,9 @@ local function OnEvent(event, arg)
   elseif event == "AUCTION_HOUSE_CLOSED" then
     scanID = scanID + 1
     rows, dirty, hold = {}, false, false
+    for suffix, bonus in pairs(ns.suffixByName) do
+      if not bonus then ns.suffixByName[suffix] = nil end      -- nouvel essai a la prochaine visite
+    end
     local a = ns.auction
     a.items, a.total, a.missing, a.unknown, a.unknownNames = {}, 0, 0, 0, {}
     a.scanning, a.retrying = false, false

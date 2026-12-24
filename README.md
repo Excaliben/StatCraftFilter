@@ -21,8 +21,8 @@ qui donnent ces stats.
 - **Mémoire du filtre par métier** (option), métiers activés ou non, ouverture automatique.
 - Bouton « SCF » sur la fenêtre de métiers et bouton de mini-carte déplaçable.
 - **Hôtel des ventes** : après une recherche, le panneau liste les objets trouvés qui ont les stats cochées, triés
-  par valeur, avec leur prix. Un clic lance la recherche de l'objet. Les objets à suffixe (« de l'ours ») sont lus une
-  fois leur suffixe appris : il suffit d'ouvrir une fois un objet qui le porte.
+  par valeur, avec leur prix. Un clic lance la recherche de l'objet. Les objets à suffixe (« de l'ours ») sont
+  reconnus automatiquement ; ouvrir un objet confirme ses stats exactes.
 - Ignoré pour la récolte, la pêche, le secourisme et l'archéologie.
 
 L'addon ne fait qu'afficher et filtrer : il ne lance aucun craft ni achat, tout reste un clic du joueur.
@@ -52,8 +52,8 @@ Tick the stats you want, apply, and Blizzard's list only shows the recipes that 
 - **Per-profession filter memory** (option), per-profession on/off, auto-open.
 - "SCF" button on the profession window and a draggable minimap button.
 - **Auction house**: after a search, the panel lists the results that have the ticked stats, sorted by value, with
-  their price. Clicking one searches for that item. Items with a suffix ("of the Bear") are read once their suffix
-  is learned: just open one item that has it.
+  their price. Clicking one searches for that item. Items with a suffix ("of the Bear") are recognized
+  automatically; opening an item confirms its exact stats.
 - Skipped for gathering, fishing, first aid and archaeology.
 
 The addon only displays and filters: it never crafts or buys anything, every action stays a player click.
